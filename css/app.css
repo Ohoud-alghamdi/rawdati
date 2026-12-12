@@ -596,3 +596,67 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /* زر مغامرة اليوم: زر تشغيل كبير وواضح بدل الشمس الدوّارة خلفه */
 .quest-sun { display: none; }
 .quest-play { position: static; width: 96px; height: 96px; font-size: 52px; background: radial-gradient(circle at 35% 30%, #fff, #ffe3f1); border: 4px solid #fff; box-shadow: 0 6px 0 #d6337f, 0 0 0 6px rgba(255,255,255,.35); }
+
+/* ===================== رحلة البطلة: البحر والجزر والمنطاد ===================== */
+.map-scene { background: linear-gradient(180deg, #8fd3ff 0%, #bfe7ff 22%, #6cc6f0 23%, #3fa7e0 60%, #2a8fd6 100%) fixed; }
+.quest.voyage { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; min-height: 190px; padding: 10px 18px;
+  background: linear-gradient(180deg, #ffd1ea 0%, #ffe9c7 55%, #bfe7ff 100%); border: 4px solid #fff; border-radius: 30px; box-shadow: 0 7px 0 #d6337f33, 0 12px 24px #2a8fd633; }
+.voyage .voy-balloon { width: 128px; height: 160px; animation: float 4s ease-in-out infinite; z-index: 1; }
+.voyage .voy-balloon svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 6px rgba(80, 40, 90, .25)); }
+.voyage .quest-go { z-index: 1; }
+.voyage .trip-tag { position: absolute; bottom: 10px; inset-inline-start: 50%; transform: translateX(50%); display: flex; gap: 6px; align-items: center; background: #fff; border-radius: 99px; padding: 4px 14px; font-weight: 800; font-size: 17px; color: #b02670; box-shadow: 0 3px 0 #f5bfd9; z-index: 1; white-space: nowrap; }
+.sky-clouds i { position: absolute; background: #fff; border-radius: 99px; opacity: .9; height: 22px; animation: drift 18s linear infinite; }
+.sky-clouds i::before { content: ""; position: absolute; width: 50%; height: 180%; left: 20%; bottom: 20%; background: #fff; border-radius: 50%; }
+.sky-clouds i:nth-child(1) { width: 70px; top: 22px; left: 8%; }
+.sky-clouds i:nth-child(2) { width: 50px; top: 70px; left: 55%; animation-duration: 24s; opacity: .7; }
+.sky-clouds i:nth-child(3) { width: 60px; top: 120px; left: 30%; animation-duration: 30s; opacity: .6; }
+@keyframes drift { from { transform: translateX(-30px); } 50% { transform: translateX(30px); } to { transform: translateX(-30px); } }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
+
+.map.sea { position: relative; margin-top: 16px; border-radius: 30px; overflow: hidden;
+  background:
+    radial-gradient(ellipse 60px 10px at 20% 8%, #ffffff55, transparent 70%),
+    radial-gradient(ellipse 50px 8px at 75% 30%, #ffffff44, transparent 70%),
+    radial-gradient(ellipse 70px 10px at 40% 55%, #ffffff40, transparent 70%),
+    radial-gradient(ellipse 60px 9px at 80% 80%, #ffffff40, transparent 70%),
+    repeating-linear-gradient(170deg, #ffffff00 0 26px, #ffffff1f 26px 29px),
+    linear-gradient(180deg, #5cc3f2, #2a8fd6 60%, #1f74c2); }
+.map.sea .road .flight { fill: none; stroke: #fff; stroke-width: 1.4; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; opacity: .9; }
+.map.sea .road .flight { stroke-width: 4; }
+.land.isle { position: absolute; width: 176px; height: 150px; background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; display: block; }
+.land.isle .isl-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 4px rgba(10, 60, 110, .25)); transition: transform .15s; }
+.land.isle:active .isl-svg { transform: scale(.95); }
+.land.isle .land-sign { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 99px; padding: 2px 14px; font-weight: 800; font-size: 20px; color: #5b3fb3; box-shadow: 0 3px 0 #c9b8ff; white-space: nowrap; }
+.land.isle .mstars { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); }
+.map.sea .deco { position: absolute; font-size: 30px; animation: bob 3.5s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.isl-svg .foam { animation: foam 6s linear infinite; }
+@keyframes foam { to { stroke-dashoffset: -68; } }
+.isl-svg .twinkle { animation: twinkle 2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes twinkle { 50% { opacity: .5; transform: scale(.85); } }
+.isl-svg .beam { animation: beam 3s ease-in-out infinite; } @keyframes beam { 50% { opacity: .15; } }
+.isle-banner { position: relative; min-height: 150px; flex-direction: column; gap: 0; padding: 6px 0 10px; background: linear-gradient(180deg, #bfe7ff, #5cc3f2) !important; }
+.isle-banner .isl-svg { width: 190px; height: 160px; margin-bottom: -18px; }
+.isle-banner .lb-sign { background: #fff; border-radius: 99px; padding: 0 16px; font-size: 22px; font-weight: 800; color: #5b3fb3; position: relative; }
+@media (prefers-reduced-motion: reduce) { .voyage .voy-balloon, .sky-clouds i, .map.sea .deco, .isl-svg * { animation: none !important; } }
+.voyage .voy-balloon { display: block; position: relative; flex: none; margin-bottom: 26px; }
+.voyage .sky-clouds { position: absolute; inset: 0; pointer-events: none; }
+.voyage .quest-go { margin-bottom: 26px; }
+.quest-play svg { width: 60%; height: 60%; }
+/* مشهد بداية الرحلة */
+.trip-scene { position: relative; height: min(62vh, 480px); border-radius: 30px; overflow: hidden; border: 4px solid #fff; box-shadow: 0 8px 20px #2a8fd633;
+  background: linear-gradient(180deg, #ffc2e2 0%, #ffe6c2 38%, #bfe7ff 58%); }
+.ts-sea { position: absolute; inset: 58% 0 0; background: repeating-linear-gradient(175deg, #ffffff00 0 22px, #ffffff26 22px 25px), linear-gradient(180deg, #5cc3f2, #2a8fd6); }
+.ts-sky i { position: absolute; height: 24px; background: #fff; border-radius: 99px; opacity: .9; animation: drift 16s linear infinite; }
+.ts-sky i:nth-child(1) { width: 90px; top: 12%; left: 10%; } .ts-sky i:nth-child(2) { width: 60px; top: 28%; left: 60%; animation-duration: 22s; }
+.ts-isle { position: absolute; width: 62%; left: 4%; bottom: 6%; }
+.ts-isle .isl-svg { width: 100%; height: auto; }
+.ts-balloon { position: absolute; width: 34%; top: 6%; right: 4%; transition: transform 2.2s cubic-bezier(.45, 0, .3, 1); animation: float 4s ease-in-out infinite; }
+.ts-balloon svg { width: 100%; height: auto; filter: drop-shadow(0 10px 8px rgba(80, 40, 90, .25)); }
+.trip-scene.arrive .ts-balloon { transform: translate(-95%, 22%) scale(.85); }
+.trip-go { margin: 16px auto 0; width: 140px; }
+@media (prefers-reduced-motion: reduce) { .ts-balloon { transition: none; animation: none; } }
+.ts-balloon { animation: none; }
+.ts-balloon svg { animation: float 4s ease-in-out infinite; }
+.isle-banner { overflow: hidden; margin-top: 6px; }
+.isle-banner .isl-svg { height: 140px; margin-bottom: -10px; }

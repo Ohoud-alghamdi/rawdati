@@ -17,13 +17,13 @@ import './games/art.js';
 import { beltOf, beltSVG } from './games/safety.js';
 import { topicsGrid, runLesson } from './learn-en.js';
 import { playRound } from './games/kit.js';
-import { runSession, STATIONS, stopBreakTimer, circle, story, moveBreak } from './session.js';
+import { runSession, STATIONS, stopBreakTimer, circle, story, moveBreak, weekTheme } from './session.js';
 import { gardenScreen, listenScreen, loadQuran } from './quran.js';
 import { QURAN_DEFAULT } from './quran-logic.js';
 import { gate, dashboard, SETTINGS_DEFAULT } from './parent.js';
 import { toAr } from './ui.js';
 import { W } from './speech.js';
-import { hud, worldMap, levelPath, treasure, album, wardrobe, LANDS, avatar } from './world.js';
+import { hud, worldMap, levelPath, treasure, album, wardrobe, LANDS, avatar, tripIntro, tripEnd } from './world.js';
 
 const app = $('#app');
 let screenToken = 0;
@@ -40,6 +40,7 @@ function shell({ back = true, parentBtn = false, scene = '' } = {}) {
   screenToken++;
   app.innerHTML = '';
   app.className = 'world ' + scene;
+  window.scrollTo(0, 0);
   const { bar, bump } = hud(go, { back, parentBtn });
   const teach = h('div', { class: 'teacher-area' });
   const main = h('main', { class: 'main' });
@@ -71,7 +72,7 @@ export async function go(name, params = {}) {
 const SCREENS = {
   async home({ greet } = {}) {
     const { main } = shell({ back: false, parentBtn: true, scene: 'map-scene' });
-    worldMap(main, go);
+    worldMap(main, go, weekTheme());
     if (greet) audio.prompt(G.hello, W.map); else audio.prompt(W.mapShort);
   },
   async area({ area }) {
@@ -109,6 +110,7 @@ const SCREENS = {
   },
   async session() {
     const { main, bumpStar, token } = shell({ scene: 'play-scene' });
+    { const intro = h('div', { class: 'play' }); main.append(intro); await tripIntro(intro, weekTheme()); intro.remove(); if (token !== screenToken) return; }
     const path = h('div', { class: 'path' }, ...STATIONS.map((s) => h('span', { class: 'node' + (s.available ? '' : ' off'), 'data-st': s.id }, s.emoji)));
     const stage = h('div', { class: 'play' });
     main.append(path, stage);
@@ -116,6 +118,7 @@ const SCREENS = {
     if (token !== screenToken || !done) return;
     const end = h('div', { class: 'round-end' });
     stage.append(end);
+    await tripEnd();
     await treasure(end, { stars: 0 });
     if (token !== screenToken) return;
     stage.append(h('div', { class: 'tiles two' }, h('button', { class: 'tile', 'data-nav': 'home', onclick: () => go('home') }, h('span', { class: 'emoji' }, '🗺️'))));

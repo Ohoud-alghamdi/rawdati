@@ -41,6 +41,14 @@ export function recordRound(skillId, mistakes, stars) {
 
 // اختيار الأمثلة: الأقدم مشاهدةً أولاً (وما لم يُشاهد أبداً قبل الجميع).
 // بهذا لا يُعاد مثال قبل المرور على كل أمثلة المستوى، حتى بين الأيام (الحالة محفوظة في IndexedDB).
+export const MAX_USES = 3;
+// كم مثالاً بقي لم يُستعمل ٣ مرات في مستوى المهارة الحالي (يظهر في لوحة الأم)
+export function freshLeft(skillId, level) {
+  const uses = (P().uses || {})[skillId] || {};
+  const pool = SKILLS[skillId].bank(level);
+  return { left: pool.filter((it) => (uses[it.id] || 0) < MAX_USES).length, total: pool.length };
+}
+
 export function pickItems(skillId, level, n, filter) {
   const skill = SKILLS[skillId];
   let pool = skill.bank(level);
@@ -51,7 +59,10 @@ export function pickItems(skillId, level, n, filter) {
   p.tick = p.tick || 0;
   const focus = (db.state('settings')?.focus || []);
   const isFocus = (it) => focus.length && it.letters && it.letters.some((l) => focus.includes(l));
-  const lru = (list) => list.map((it) => ({ it, t: seen[it.id] ?? -1, r: Math.random() })).sort((a, b) => a.t - b.t || a.r - b.r);
+  // كل مثال يُعرض ٣ مرات على الأكثر: ما بلغ ٣ مرات يتأخر دائماً، وما دونه بالترتيب «الأقدم ظهوراً أولاً»
+  const uses = ((p.uses ||= {})[skillId] ||= {});
+  const capped = (it) => ((uses[it.id] || 0) >= MAX_USES ? 1 : 0);
+  const lru = (list) => list.map((it) => ({ it, u: capped(it), t: seen[it.id] ?? -1, r: Math.random() })).sort((a, b) => a.u - b.u || a.t - b.t || a.r - b.r);
   // حروف التركيز (يختارها الأهل) تظهر أكثر: ٦٠٪ من الاختيارات تأتي منها، بترتيب «الأقدم أولاً» أيضاً
   const focusPool = pool.filter(isFocus);
   const out = [];
@@ -59,7 +70,7 @@ export function pickItems(skillId, level, n, filter) {
     const src = focusPool.length >= 3 && Math.random() < 0.6 ? focusPool : pool;
     const next = lru(src.filter((it) => !out.includes(it)))[0] || lru(pool.filter((it) => !out.includes(it)))[0];
     if (!next) break;
-    out.push(next.it); seen[next.it.id] = ++p.tick;
+    out.push(next.it); seen[next.it.id] = ++p.tick; uses[next.it.id] = (uses[next.it.id] || 0) + 1;
   }
   db.save('progress');
   return out;

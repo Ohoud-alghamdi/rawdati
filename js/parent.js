@@ -1,7 +1,7 @@
 // بوابة الأهل ولوحة الأم والإعدادات
 import * as db from './db.js';
 import * as audio from './audio.js';
-import { SKILLS, AREAS, skillState, PROGRESS_DEFAULT } from './engine.js';
+import { SKILLS, AREAS, skillState, PROGRESS_DEFAULT, freshLeft } from './engine.js';
 import { catalog } from './speech.js';
 import { LETTERS, THEMES } from './data/arabic.js';
 import { h, toAr, TEST } from './ui.js';
@@ -77,7 +77,7 @@ function progress(body, playGame) {
       const lvlSel = h('select', { 'aria-label': 'المستوى', 'data-skill': id }, ...Array.from({ length: 10 }, (_, i) => h('option', { value: i + 1, selected: i + 1 === st.level }, 'مستوى ' + toAr(i + 1))));
       c.append(h('div', { class: 'skill-row', 'data-skill': id },
         h('div', { class: 'sk-title' }, h('b', {}, s.title), h('small', {}, ` — ${DOMAIN_NAMES[s.domain]}`)),
-        h('div', { class: 'sk-meta' }, h('span', { class: 'bar' }, h('i', { style: { width: st.level * 10 + '%' } })), ` المستوى ${toAr(st.level)} من ١٠ · ⭐ ${toAr(st.stars)} · ${rel(st.last)}`),
+        h('div', { class: 'sk-meta' }, h('span', { class: 'bar' }, h('i', { style: { width: st.level * 10 + '%' } })), ` المستوى ${toAr(st.level)} من ١٠ · ⭐ ${toAr(st.stars)} · ${rel(st.last)} · أمثلة جديدة: ${(({ left, total }) => toAr(left) + ' من ' + toAr(total))(freshLeft(id, st.level))}`),
         h('div', { class: 'sk-games' }, lvlSel, ...s.games.map((g) => h('button', { class: 'play-btn', 'data-game': g.id, title: g.title, onclick: () => playGame(id, g.id, +lvlSel.value) }, `▶ ${g.emoji} ${g.title}`)))));
     }
     body.append(c);

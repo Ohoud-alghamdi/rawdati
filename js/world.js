@@ -5,6 +5,9 @@ import * as audio from './audio.js';
 import { G, W } from './speech.js';
 import { h, toAr, confetti, rnd, TEST, sleep } from './ui.js';
 import { SKILLS, AREAS, skillState } from './engine.js';
+import { ISLAND_ART, balloonSVG, themeIsland } from './islands.js';
+import { emojiSrc } from './emoji-art.js';
+import { TRIP } from './speech.js';
 
 const P = () => db.state('progress');
 export const wallet = () => Math.max(0, (P().stars || 0) - (P().spent || 0));
@@ -55,9 +58,17 @@ export function avatar(size = 120, w = wear()) {
   const dress = (DRESS.find((d) => d.id === w.dress) || DRESS[0]).color;
   const box = h('div', { class: 'hero', style: { width: size + 'px', height: size + 'px', fontSize: size + 'px' } });
   box.style.setProperty('--dress', dress);
-  box.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true">
+  box.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true">${heroInner(dress)}</svg>`;
+  for (const slot of ['head', 'face', 'hand', 'pet']) {
+    const it = ITEMS.find((x) => x.id === w[slot]);
+    if (it) box.append(h('span', { class: 'acc ' + slot }, it.e));
+  }
+  return box;
+}
+export function heroInner(dress = (DRESS.find((d) => d.id === wear().dress) || DRESS[0]).color) {
+  return `
     <ellipse cx="60" cy="114" rx="30" ry="5" fill="#000" opacity=".12"/>
-    <path d="M34 112 C34 86 44 74 60 74 C76 74 86 86 86 112 Z" fill="var(--dress)"/>
+    <path d="M34 112 C34 86 44 74 60 74 C76 74 86 86 86 112 Z" fill="${dress}"/>
     <path d="M44 112 L48 92 M76 112 L72 92" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
     <circle cx="60" cy="80" r="5" fill="#fff" opacity=".8"/>
     <circle cx="36" cy="30" r="12" fill="#6b3f2a"/><circle cx="84" cy="30" r="12" fill="#6b3f2a"/>
@@ -67,13 +78,7 @@ export function avatar(size = 120, w = wear()) {
     <ellipse cx="50" cy="54" rx="3.6" ry="4.6" fill="#33221a"/><circle cx="51.2" cy="52.4" r="1.3" fill="#fff"/>
     <ellipse cx="70" cy="54" rx="3.6" ry="4.6" fill="#33221a"/><circle cx="71.2" cy="52.4" r="1.3" fill="#fff"/>
     <ellipse cx="43" cy="62" rx="4.5" ry="2.6" fill="#ff8fa3" opacity=".6"/><ellipse cx="77" cy="62" rx="4.5" ry="2.6" fill="#ff8fa3" opacity=".6"/>
-    <path d="M53 64 Q60 70 67 64" stroke="#c2485c" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-  </svg>`;
-  for (const slot of ['head', 'face', 'hand', 'pet']) {
-    const it = ITEMS.find((x) => x.id === w[slot]);
-    if (it) box.append(h('span', { class: 'acc ' + slot }, it.e));
-  }
-  return box;
+    <path d="M53 64 Q60 70 67 64" stroke="#c2485c" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
 }
 
 // ---------- ملصقات الألبوم ----------
@@ -101,28 +106,30 @@ export function hud(go, { back = true, parentBtn = false } = {}) {
   return { bar, bump };
 }
 
-// ---------- خريطة المغامرة (الرئيسية) ----------
-export function worldMap(main, go) {
-  const quest = h('button', { class: 'quest', 'data-nav': 'session', 'aria-label': 'مغامرة اليوم', onclick: () => { audio.unlock(); go('session'); } },
-    avatar(92), h('span', { class: 'quest-go' }, h('span', { class: 'quest-sun' }, '🌞'), h('span', { class: 'quest-play' }, '▶')));
-  const map = h('div', { class: 'map tiles' });
-  const ROW = 150;
-  const pts = LANDS.map((l, i) => ({ x: i % 2 ? 72 : 28, y: i * ROW + 78 }));
-  const H = LANDS.length * ROW + 30;
+// ---------- خريطة الرحلة (الرئيسية): بحر وجزر، والبطلة في منطادها ----------
+export function worldMap(main, go, theme) {
+  const quest = h('button', { class: 'quest voyage', 'data-nav': 'session', 'aria-label': 'رحلة اليوم', onclick: () => { audio.unlock(); go('session'); } });
+  quest.innerHTML = `<span class="sky-clouds" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="voy-balloon">${balloonSVG(heroInner())}</span>`;
+  quest.append(h('span', { class: 'quest-go' }, h('span', { class: 'quest-play no-em', html: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 9 L31 20 L14 31 Z" fill="#ff4f9a" stroke="#ff4f9a" stroke-width="4" stroke-linejoin="round"/></svg>' })),
+    theme ? h('span', { class: 'trip-tag' }, h('span', { class: 'tt-e' }, theme.emoji), h('span', { class: 'tt-n' }, theme.name.replace(/[\u064B-\u0652]/g, ''))) : null);
+  const map = h('div', { class: 'map tiles sea' });
+  const ROW = 170;
+  const pts = LANDS.map((l, i) => ({ x: i % 2 ? 70 : 30, y: i * ROW + 92 }));
+  const H = LANDS.length * ROW + 40;
   map.style.height = H + 'px';
   const d = pts.map((p, i) => (i ? `C ${pts[i - 1].x} ${pts[i - 1].y + ROW / 2}, ${p.x} ${p.y - ROW / 2}, ${p.x} ${p.y}` : `M ${p.x} ${p.y}`)).join(' ');
-  map.innerHTML = `<svg class="road" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">
-    <path d="${d}" class="road-base"/><path d="${d}" class="road-dash"/></svg>`;
-  const deco = ['🌳', '🦋', '🌼', '☁️', '🍄', '🌲', '🐞', '🌻', '☁️', '🦋'];
+  map.innerHTML = `<svg class="road" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="flight"/></svg>`;
+  const deco = ['⛵', '🐬', '🐠', '🐳', '🦩', '⛵', '🐢', '🐟', '🪸'];
   LANDS.forEach((l, i) => {
     const p = pts[i];
-    map.append(h('span', { class: 'deco', style: { top: p.y - 40 + 'px', left: (i % 2 ? 8 : 80) + '%' }, 'aria-hidden': 'true' }, deco[i % deco.length]));
+    map.append(h('span', { class: 'deco', style: { top: p.y - 20 + 'px', left: (i % 2 ? 6 : 78) + '%' }, 'aria-hidden': 'true' }, deco[i % deco.length]));
     const nav = l.nav === 'area' ? () => go('area', { area: l.id }) : () => go(l.nav);
-    const btn = h('button', { class: 'land bg-' + l.bg, 'data-nav': l.id, 'aria-label': l.id, style: { top: p.y - 62 + 'px', left: `calc(${p.x}% - 62px)` },
+    const btn = h('button', { class: 'land isle', 'data-nav': l.id, 'aria-label': l.id, style: { top: p.y - 82 + 'px', left: `calc(${p.x}% - 88px)` },
       onclick: () => { audio.unlock(); nav(); } },
-    h('span', { class: 'land-home' }, l.home),
     h('span', { class: 'land-sign' + (l.ltr ? ' en' : ''), dir: l.ltr ? 'ltr' : null }, l.sign),
     AREAS[l.id] ? starRow(landStars(l.id)) : null);
+    btn.insertAdjacentHTML('afterbegin', ISLAND_ART[l.id]());
     map.append(btn);
   });
   main.append(quest, map);
@@ -131,8 +138,9 @@ export function worldMap(main, go) {
 // ---------- داخل الأرض: طريق المستويات ----------
 export function levelPath(main, area, go, { extra = [] } = {}) {
   const land = LANDS.find((l) => l.id === area);
-  main.append(h('div', { class: 'land-banner bg-' + (land?.bg || 'rose') }, h('span', { class: 'lb-home' }, land?.home || '⭐'),
-    h('span', { class: 'lb-sign' + (land?.ltr ? ' en' : ''), dir: land?.ltr ? 'ltr' : null }, land?.sign || '')));
+  const banner = h('div', { class: 'land-banner isle-banner bg-' + (land?.bg || 'rose') }, h('span', { class: 'lb-sign' + (land?.ltr ? ' en' : ''), dir: land?.ltr ? 'ltr' : null }, land?.sign || ''));
+  if (ISLAND_ART[area]) banner.insertAdjacentHTML('afterbegin', ISLAND_ART[area]());
+  main.append(banner);
   const ids = AREAS[area] || [];
   const nodes = [...extra, ...ids.map((id) => ({ id, skill: true }))];
   const path = h('div', { class: 'lpath tiles skills area-' + area });
@@ -232,3 +240,22 @@ export function wardrobe(main, onChange) {
   main.append(stage);
   audio.prompt(W.shop);
 }
+
+// ---------- بداية فصل الرحلة: المنطاد يطير فوق البحر إلى جزيرة الأسبوع ----------
+export async function tripIntro(host, theme) {
+  const scene = h('div', { class: 'trip-scene' });
+  scene.innerHTML = `<div class="ts-sky"><i></i><i></i></div><div class="ts-sea"></div>
+    <div class="ts-isle">${themeIsland(emojiSrc(theme.emoji))}</div>
+    <div class="ts-balloon">${balloonSVG(heroInner())}</div>`;
+  const go = h('button', { class: 'tile primary trip-go', 'data-nav': 'tripGo', 'aria-label': 'هيا' }, h('span', { class: 'emoji' }, '🚀'));
+  host.append(scene);
+  await audio.say(TRIP.intro[theme.id]);
+  scene.classList.add('arrive');
+  await sleep(TEST ? 10 : 2200);
+  await audio.say(TRIP.arrive);
+  host.append(go);
+  await new Promise((res) => go.addEventListener('click', res, { once: true }));
+  audio.unlock();
+  host.innerHTML = '';
+}
+export const tripEnd = () => audio.say(TRIP.end);

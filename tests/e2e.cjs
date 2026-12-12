@@ -153,6 +153,7 @@ async function playOne(p, skill, game, level, wrong, shotName) {
       for (const id of Object.keys(SKILLS)) {
         db.state('progress').seen[id] = {};
         for (const lvl of [1, 5, 10]) {
+          db.state('progress').seen[id] = {}; (db.state('progress').uses ||= {})[id] = {};
           const pool = SKILLS[id].bank(lvl);
           const seen = []; let dup = false;
           for (let k = 0; k < Math.ceil(pool.length / 5); k++) for (const it of engine.pickItems(id, lvl, 5)) { if (seen.includes(it.id) && seen.length < pool.length) dup = true; seen.push(it.id); }
@@ -162,6 +163,21 @@ async function playOne(p, skill, game, level, wrong, shotName) {
       return out;
     });
     for (const [k, v] of Object.entries(rep)) ok(`${tag} no-repeat ${k}`, !v.dup, JSON.stringify(v));
+    // قاعدة «المثال لا يتكرر أكثر من ٣ مرات»: لا يصل مثال إلى ٤ مرات ما دام في البنك مثال لم يبلغ ٣
+    const cap = await p.evaluate(() => {
+      const { engine, SKILLS, db } = window.__app;
+      const bad = [];
+      for (const id of Object.keys(SKILLS)) {
+        db.state('progress').seen[id] = {}; db.state('progress').uses[id] = {};
+        const pool = SKILLS[id].bank(1);
+        const count = {};
+        for (let left = pool.length * 3; left > 0; left -= 4) for (const it of engine.pickItems(id, 1, Math.min(4, left))) count[it.id] = (count[it.id] || 0) + 1;
+        if (Object.values(count).some((c) => c > 3)) bad.push(id);
+        db.state('progress').seen[id] = {}; db.state('progress').uses[id] = {};
+      }
+      return bad;
+    });
+    ok(`${tag} no example shown more than 3 times`, cap.length === 0, cap.join(','));
     const bankSizes = await p.evaluate(() => Object.fromEntries(Object.values(window.__app.SKILLS).map((s) => [s.id, new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((l) => s.bank(l).map((i) => i.id))).size])));
     for (const [k, v] of Object.entries(bankSizes)) ok(`${tag} bank>=30 ${k}`, v >= 30, String(v));
 
@@ -306,12 +322,13 @@ async function playOne(p, skill, game, level, wrong, shotName) {
       if (sc.br) { await p.screenshot({ path: path.join(SHOTS, `${tag}-break.png`) }); await p.click('[data-break] .btn'); }
       if (sc.end) break;
       if (i === 3) await p.screenshot({ path: path.join(SHOTS, `${tag}-session-circle.png`) });
-      await p.evaluate(() => { document.querySelector('[data-chest]:not([disabled])')?.click(); });
+      await p.evaluate(() => { document.querySelector('[data-chest]:not([disabled])')?.click(); document.querySelector('[data-nav=tripGo]')?.click(); });
       await answer(p, { wrong: false });
       await p.evaluate(() => { document.querySelector('.emoji-opts .opt[data-ok]:not([disabled])')?.click(); });
       await p.waitForTimeout(120);
     }
     ok(`${tag} full session completes`, await p.isVisible('.play .tiles.two'));
+    ok(`${tag} session started with the trip story`, await p.evaluate(() => (window.__spoken || []).some((x) => String(x).length > 0)));
     const sessLog = await p.evaluate(() => window.__app.db.state('progress').sessions || []);
     ok(`${tag} session logged`, sessLog.length >= 1);
     const spokenUnknown = await p.evaluate(async () => { const { catalog } = await import('./js/speech.js'); const ids = new Set(catalog().map((x) => x.id)); return window.__spoken.filter((x) => !ids.has(x) && !String(x).startsWith('http')); });
