@@ -89,7 +89,7 @@ const ALL_STICKERS = STICKERS.flat();
 
 // ---------- الشريط العلوي (HUD) ----------
 export function hud(go, { back = true, parentBtn = false } = {}) {
-  const coins = h('button', { class: 'coin', 'aria-label': 'النجوم', 'data-nav': 'wardrobe', onclick: () => go('wardrobe') }, h('b', {}, '⭐'), h('span', {}, toAr(wallet())));
+  const coins = h('button', { class: 'coin', 'aria-label': 'النجوم', 'data-nav': 'wardrobe', onclick: () => go('wardrobe') }, h('b', {}, '⭐'), h('span', { class: 'n' }, toAr(wallet())));
   const bar = h('header', { class: 'hud' },
     back ? h('button', { class: 'hud-btn', 'aria-label': 'الخريطة', 'data-nav': 'home', onclick: () => go('home') }, '🗺️')
       : h('button', { class: 'hud-hero', 'aria-label': 'خزانتي', 'data-nav': 'wardrobe', onclick: () => go('wardrobe') }, avatar(46)),

@@ -4,6 +4,7 @@ import * as audio from './audio.js';
 import { G, AR } from './speech.js';
 import { h, $, TEST } from './ui.js';
 import { mountTeacher } from './teacher.js';
+import { startEmojiArt } from './emoji-art.js';
 import * as engine from './engine.js';
 import { PROGRESS_DEFAULT, SKILLS, AREAS } from './engine.js';
 import './games/arabic.js';
@@ -30,6 +31,7 @@ let screenToken = 0;
 async function boot() {
   await Promise.all([db.load('settings', SETTINGS_DEFAULT), db.load('progress', PROGRESS_DEFAULT), db.load('quran', QURAN_DEFAULT), audio.init(), loadQuran()]);
   if ('serviceWorker' in navigator && !TEST) navigator.serviceWorker.register('sw.js').catch(() => {});
+  startEmojiArt(document.body);
   window.__app = { go, SKILLS, AREAS, db, engine, audio };
   startScreen();
 }

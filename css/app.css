@@ -572,3 +572,27 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .quest .hero { position: relative; z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) { .quest-sun, .deco, .logo, .start .hero, .chest, .lnode.special { animation: none !important; } }
+
+/* ===== رسومات الإيموجي ثلاثية الأبعاد (js/emoji-art.js) ===== */
+.em { display: inline-block; width: 1.18em; height: 1.18em; vertical-align: -0.2em; background: center / contain no-repeat; position: relative; line-height: 1; filter: drop-shadow(0 .04em .05em rgba(60, 20, 80, .18)); }
+.em > i { position: absolute; inset: 0; opacity: 0; font-style: normal; overflow: hidden; pointer-events: none; user-select: none; }
+
+/* ===== تكبير شاشات الألعاب: الأسئلة والإجابات في وسط الشاشة وبحجم كبير ===== */
+.stage { justify-content: space-evenly; padding-bottom: 8px; }
+.stage > .opts:not(.letters-row):not(.queue-opts):not(.bars) .opt { min-height: clamp(110px, 17vh, 170px); font-size: clamp(44px, 11vw, 64px); border-radius: 28px; }
+.stage > .opts:not(.letters-row) { gap: 16px; }
+.opts.tiles .opt { font-size: clamp(44px, 12vw, 66px); }
+.emoji-opts .opt { font-size: clamp(40px, 10vw, 56px) !important; }
+.opt .em { width: 1.25em; height: 1.25em; }
+.opt.hearable::after { font-size: 20px; opacity: .75; }
+.game-head .game-emoji { font-size: 38px; }
+
+/* ===== فقاعة كلام المعلمة تحت الشريط العلوي، لا فوق الرسومات ===== */
+.hud { flex-wrap: wrap; row-gap: 8px; }
+.hud .teacher-area, .hud .teacher-wrap { display: contents; }
+.hud .bubble { position: relative; top: auto; inset-inline: auto; order: 10; flex: 1 0 100%; width: 100%; margin: 0; font-size: 19px; }
+.hud .bubble:empty { display: none; }
+.hud .bubble::before { inset-inline-end: 28%; inset-inline-start: auto; }
+/* زر مغامرة اليوم: زر تشغيل كبير وواضح بدل الشمس الدوّارة خلفه */
+.quest-sun { display: none; }
+.quest-play { position: static; width: 96px; height: 96px; font-size: 52px; background: radial-gradient(circle at 35% 30%, #fff, #ffe3f1); border: 4px solid #fff; box-shadow: 0 6px 0 #d6337f, 0 0 0 6px rgba(255,255,255,.35); }

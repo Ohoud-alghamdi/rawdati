@@ -231,7 +231,7 @@ async function playOne(p, skill, game, level, wrong, shotName) {
       document.querySelector('[data-item=crown]').click(); // ٢٠ نجمة: لا تكفي
       const poor = { owned: P.owned.includes('crown'), spent: P.spent };
       document.querySelector('[data-item=bow]').click(); // ٥ نجوم
-      const rich = { owned: P.owned.includes('bow'), spent: P.spent, wear: P.wear.head, coin: document.querySelector('.coin span').textContent, onHero: !!document.querySelector('.wr-hero .acc.head') };
+      const rich = { owned: P.owned.includes('bow'), spent: P.spent, wear: P.wear.head, coin: document.querySelector('.coin .n').textContent, onHero: !!document.querySelector('.wr-hero .acc.head') };
       document.querySelector('[data-item=bow]').click(); // لبس بلا دفع مرة ثانية
       return { poor, rich, spent2: P.spent };
     });
