@@ -195,6 +195,50 @@ async function playOne(p, skill, game, level, wrong, shotName) {
     const pr = await p.evaluate(() => { const { engine } = window.__app; const xs = Array.from({ length: 60 }, () => engine.praise().id); return { n: new Set(xs).size, adj: xs.some((x, i) => i && x === xs[i - 1]) }; });
     ok(`${tag} praise rotation`, pr.n >= 12 && !pr.adj, JSON.stringify(pr));
 
+    // ---- عالم اللعبة: الخريطة، وطريق المستويات، والكنز، والألبوم، والخزانة ----
+    await p.evaluate(() => { window.__app.go('home'); });
+    await p.waitForSelector('.map .land');
+    const lands = await p.evaluate(() => [...document.querySelectorAll('.map .land')].map((b) => b.dataset.nav));
+    ok(`${tag} world map has 9 lands`, lands.length === 9 && lands.includes('garden') && lands.includes('story'), lands.join(','));
+    ok(`${tag} map lands are big enough`, await p.evaluate(() => [...document.querySelectorAll('.land, .quest, .hud-btn, .coin')].every((b) => b.offsetWidth >= 48 && b.offsetHeight >= 48)));
+    for (const area of ['arabic', 'math', 'english', 'unit', 'islamic', 'safety', 'art']) {
+      await p.click(`.land[data-nav=${area}]`, { force: true });
+      await p.waitForSelector('.lpath .lnode');
+      const lp = await p.evaluate((area) => ({ n: document.querySelectorAll('.lpath .lnode[data-skill]').length, want: window.__app.AREAS[area].length, learn: !!document.querySelector('.lnode[data-nav=learnTopics]') }), area);
+      ok(`${tag} level path ${area}`, lp.n === lp.want && (area !== 'english' || lp.learn), JSON.stringify(lp));
+      if (area === 'math') await p.screenshot({ path: path.join(SHOTS, `${tag}-levelpath.png`) });
+      await p.click('[data-nav=home]', { force: true }); await p.waitForSelector('.map .land');
+    }
+    // صندوق الكنز يعطي ملصقاً جديداً
+    const before = await p.evaluate(() => (window.__app.db.state('progress').stickers || []).length);
+    await playOne(p, 'math_numbers', null, 1, false, null);
+    await p.waitForSelector('[data-chest]');
+    await p.screenshot({ path: path.join(SHOTS, `${tag}-chest.png`) });
+    await p.click('[data-chest]', { force: true });
+    await p.waitForSelector('.sticker-pop');
+    await p.waitForSelector('.round-end .tiles.two');
+    const after = await p.evaluate(() => (window.__app.db.state('progress').stickers || []).length);
+    ok(`${tag} chest gives a new sticker`, after === before + 1, before + '->' + after);
+    await p.evaluate(() => { window.__app.go('album'); });
+    await p.waitForSelector('.album');
+    ok(`${tag} album shows collected stickers`, await p.evaluate(() => document.querySelectorAll('.alb.got').length) === after);
+    // الخزانة: شراء بالنجوم، ورفض عند قلّة النجوم
+    const shop = await p.evaluate(async () => {
+      const { db, go } = window.__app; const P = db.state('progress');
+      P.stars = 10; P.spent = 0; P.owned = ['d-pink', 'd-lilac']; P.wear = { dress: 'd-pink' };
+      await go('wardrobe');
+      document.querySelector('[data-slot=head]').click();
+      document.querySelector('[data-item=crown]').click(); // ٢٠ نجمة: لا تكفي
+      const poor = { owned: P.owned.includes('crown'), spent: P.spent };
+      document.querySelector('[data-item=bow]').click(); // ٥ نجوم
+      const rich = { owned: P.owned.includes('bow'), spent: P.spent, wear: P.wear.head, coin: document.querySelector('.coin span').textContent, onHero: !!document.querySelector('.wr-hero .acc.head') };
+      document.querySelector('[data-item=bow]').click(); // لبس بلا دفع مرة ثانية
+      return { poor, rich, spent2: P.spent };
+    });
+    ok(`${tag} wardrobe refuses when stars are not enough`, !shop.poor.owned && shop.poor.spent === 0, JSON.stringify(shop));
+    ok(`${tag} wardrobe buys and wears`, shop.rich.owned && shop.rich.spent === 5 && shop.rich.wear === 'bow' && shop.rich.coin === '٥' && shop.rich.onHero && shop.spent2 === 5, JSON.stringify(shop));
+    await p.screenshot({ path: path.join(SHOTS, `${tag}-wardrobe.png`) });
+
     // ---- بوابة الأهل ----
     await p.evaluate(() => { window.__app.go('home'); });
     await p.click('[data-nav=parent]');
@@ -262,6 +306,7 @@ async function playOne(p, skill, game, level, wrong, shotName) {
       if (sc.br) { await p.screenshot({ path: path.join(SHOTS, `${tag}-break.png`) }); await p.click('[data-break] .btn'); }
       if (sc.end) break;
       if (i === 3) await p.screenshot({ path: path.join(SHOTS, `${tag}-session-circle.png`) });
+      await p.evaluate(() => { document.querySelector('[data-chest]:not([disabled])')?.click(); });
       await answer(p, { wrong: false });
       await p.evaluate(() => { document.querySelector('.emoji-opts .opt[data-ok]:not([disabled])')?.click(); });
       await p.waitForTimeout(120);
