@@ -17,6 +17,7 @@ export async function init() {
   try { manifest = await (await fetch('audio/manifest.json', { cache: 'no-cache' })).json(); } catch { manifest = {}; }
 }
 export function hasAudio(p) { return !!manifest[p.id]; }
+export function allFiles() { return [...new Set(Object.values(manifest).map((m) => 'audio/' + m.f))]; }
 export function onSpeak(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function emit(ev) { listeners.forEach((f) => f(ev)); }
 
@@ -30,11 +31,18 @@ async function srcFor(p) {
   return m ? 'audio/' + m.f : null;
 }
 
+let current = null; // إنهاء التشغيل الحالي (يُستدعى عند الإيقاف)
 function playSrc(src, myGen) {
   return new Promise((resolve) => {
     if (myGen !== gen) return resolve();
     let done = false;
-    const finish = () => { if (done) return; done = true; el.onended = el.onerror = null; clearTimeout(guard); resolve(); };
+    const finish = () => {
+      if (done) return; done = true;
+      if (el.onended === finish) { el.onended = null; el.onerror = null; }
+      if (current === finish) current = null;
+      clearTimeout(guard); resolve();
+    };
+    current = finish;
     el.onended = finish; el.onerror = finish;
     el.src = src;
     el.volume = settings().volume ?? 1;
@@ -74,7 +82,7 @@ export const pause = (ms) => ({ pause: ms });
 export const url = (u, label) => ({ url: u, t: label || '' });
 export function idle() { return chain; }
 // إيقاف كل شيء (عند الخروج من نشاط فقط)
-export function stop() { gen++; el.pause(); el.removeAttribute('src'); chain = Promise.resolve(); emit({ type: 'stop' }); }
+export function stop() { gen++; el.pause(); if (current) current(); chain = Promise.resolve(); emit({ type: 'stop' }); }
 
 // فتح الصوت على الآيفون: أول تشغيل يجب أن يكون داخل لمسة
 let unlocked = false;

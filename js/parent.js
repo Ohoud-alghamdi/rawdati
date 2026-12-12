@@ -5,7 +5,8 @@ import { SKILLS, AREAS, skillState, PROGRESS_DEFAULT } from './engine.js';
 import { catalog } from './speech.js';
 import { LETTERS, THEMES } from './data/arabic.js';
 import { h, toAr, TEST } from './ui.js';
-import { trackerPanel, RECITERS } from './quran.js';
+import { trackerPanel, RECITERS, ayahUrl, loadQuran } from './quran.js';
+import { ORDER } from './quran-logic.js';
 import { QURAN_DEFAULT } from './quran-logic.js';
 
 export const SETTINGS_DEFAULT = { childName: '', focus: [], duration: 25, breakMin: 25, volume: 1, reciter: 'Husary_Muallim_128kbps', ayahReps: 2, newPerDay: 2, theme: 'auto' };
@@ -137,7 +138,12 @@ function voices(body) {
   const all = catalog();
   const missing = all.filter((p) => !audio.hasAudio(p));
   body.append(h('div', { class: 'card' }, h('h3', {}, 'ملفات الصوت'),
-    h('p', {}, `جمل التطبيق: ${toAr(all.length)} — لها صوت مفحوص: ${toAr(all.length - missing.length)} — تظهر نصاً: ${toAr(missing.length)}`)));
+    h('p', {}, `جمل التطبيق: ${toAr(all.length)} — لها صوت مفحوص: ${toAr(all.length - missing.length)} — تظهر نصاً: ${toAr(missing.length)}`),
+    downloader('⬇️ تحميل كل أصوات التطبيق للاستخدام بدون إنترنت', async () => audio.allFiles()),
+    downloader('⬇️ تحميل تلاوة جزء عمّ والفاتحة (حجم كبير، يُفضّل على الواي فاي)', async () => {
+      const data = await loadQuran(); const rec = db.state('settings').reciter;
+      return [ayahUrl(rec, 1, 1), ...ORDER.flatMap((n) => Array.from({ length: data.suras.find((x) => x.n === n).ayahs }, (_, i) => ayahUrl(rec, n, i + 1)))];
+    })));
   const packs = [...new Set(all.map((p) => p.pack))];
   const sel = h('select', {}, ...packs.map((k) => h('option', { value: k }, k)));
   const list = h('div', { class: 'rec-list' });
@@ -149,6 +155,20 @@ function voices(body) {
   body.append(h('div', { class: 'card' }, h('h3', {}, 'سجّلي بصوتك (اختياري)'),
     h('p', { class: 'muted' }, 'تسجيلك يحلّ محلّ الصوت الآلي لهذه الجملة. يبقى على هذا الجهاز فقط.'), sel, list));
   draw();
+}
+function downloader(label, listFn) {
+  const out = h('small', { class: 'muted' });
+  const b = h('button', { class: 'btn ghost', onclick: async () => {
+    b.disabled = true;
+    const files = await listFn(); let done = 0, bad = 0;
+    for (let i = 0; i < files.length; i += 6) {
+      await Promise.all(files.slice(i, i + 6).map((f) => fetch(f).then((r) => { if (!r.ok) bad++; }).catch(() => bad++)));
+      done = Math.min(files.length, i + 6); out.textContent = ` ${toAr(done)} / ${toAr(files.length)}`;
+    }
+    out.textContent = bad ? ` اكتمل مع ${toAr(bad)} ملفات لم تُحمَّل — أعيدي المحاولة` : ' ✓ اكتمل التحميل';
+    b.disabled = false;
+  } }, label);
+  return h('div', {}, b, out);
 }
 function recRow(p) {
   const row = h('div', { class: 'rec-row' }, h('span', { class: 'rec-t' }, p.t + (audio.hasAudio(p) ? '' : ' ⚠️')));

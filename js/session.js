@@ -14,8 +14,8 @@ export const STATIONS = [
   { id: 'circle', emoji: '🌞', min: 3, available: true },
   { id: 'quran', emoji: '📖', min: 4, available: true },
   { id: 'arabic', emoji: 'أ', min: 5, available: true },
-  { id: 'math', emoji: '🔢', min: 4, available: false },
-  { id: 'english', emoji: '🇬🇧', min: 3, available: false },
+  { id: 'math', emoji: '🔢', min: 4, available: true },
+  { id: 'english', emoji: '🔤', min: 3, available: true },
   { id: 'unit', emoji: '🧭', min: 3, available: false },
   { id: 'art', emoji: '🎨', min: 3, available: false },
   { id: 'story', emoji: '📚', min: 3, available: true },
@@ -160,15 +160,15 @@ export async function quranStation(root) {
   await sleep(TEST ? 0 : 2500);
 }
 
-// ---------- محطة العربي ----------
-export async function arabicStation(root, minutes, onStar) {
+// ---------- محطة مجال (عربي، رياضيات، إنجليزي) ----------
+export async function areaStation(root, area, minutes, onStar) {
   const end = Date.now() + (TEST ? 0 : minutes * 60000);
   let rounds = 0;
   do {
-    const sk = nextSkill('arabic');
+    const sk = nextSkill(area);
     await playRound(root, sk, { onStar });
     rounds++;
-  } while (Date.now() < end && root.isConnected && rounds < 4);
+  } while (Date.now() < end && root.isConnected && rounds < (area === 'arabic' ? 4 : 3));
 }
 
 // ---------- تشغيل الجلسة ----------
@@ -184,7 +184,7 @@ export async function runSession(root, { onStar, onStation } = {}) {
     await audio.prompt(SESSION.station[st.id]);
     if (st.id === 'circle') await circle(root);
     if (st.id === 'quran') await quranStation(root);
-    if (st.id === 'arabic') await arabicStation(root, st.min, onStar);
+    if (['arabic', 'math', 'english'].includes(st.id)) await areaStation(root, st.id, st.min, onStar);
     if (st.id === 'story') await story(root);
     if (!root.isConnected) return false;
     if (i < stations.length - 1) await moveBreak(root);

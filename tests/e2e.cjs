@@ -21,14 +21,16 @@ async function answer(p, { wrong }) {
     // اختيار من متعدد
     const opts = [...st.querySelectorAll('.opts .opt:not(.tile)')];
     if (opts.length && !st.querySelector('.trace-box')) {
-      if (wrong) { click(opts.find((o) => !o.dataset.ok)); await sleep(60); }
-      click(opts.find((o) => o.dataset.ok)); return 'choice';
+      const tap = async (o) => { if (!o) return; if (o.dataset.say) { click(o); await sleep(40); } click(o); await sleep(40); };
+      if (wrong) { await tap(opts.find((o) => !o.dataset.ok)); await sleep(60); }
+      await tap(opts.find((o) => o.dataset.ok)); return 'choice';
     }
     // ترتيب
     const tiles = [...st.querySelectorAll('.opt.tile')];
     if (tiles.length) {
       const order = tiles.filter((t) => t.dataset.order >= 0).sort((a, b) => a.dataset.order - b.dataset.order);
-      if (wrong) { click(tiles.find((t) => t.dataset.order !== '0')); await sleep(60); }
+      const k0 = order[0] && order[0].dataset.k;
+      if (wrong) { click(tiles.find((t) => t.dataset.order !== '0' && (k0 === undefined || t.dataset.k !== k0))); await sleep(60); }
       for (const t of order) { click(t); await sleep(40); }
       return 'order';
     }
@@ -150,6 +152,21 @@ async function playOne(p, skill, game, level, wrong, shotName) {
     for (const [k, v] of Object.entries(rep)) ok(`${tag} no-repeat ${k}`, !v.dup, JSON.stringify(v));
     const bankSizes = await p.evaluate(() => Object.fromEntries(Object.values(window.__app.SKILLS).map((s) => [s.id, new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((l) => s.bank(l).map((i) => i.id))).size])));
     for (const [k, v] of Object.entries(bankSizes)) ok(`${tag} bank>=30 ${k}`, v >= 30, String(v));
+
+    // ---- صحة إجابات الرياضيات ----
+    const mathChk = await p.evaluate(() => {
+      const { SKILLS } = window.__app; const bad = [];
+      for (const lvl of [1, 2, 3, 5, 7, 8, 10]) {
+        const max = lvl <= 2 ? 5 : lvl <= 7 ? 10 : 20;
+        for (const it of SKILLS.math_addsub.bank(lvl)) {
+          const r = it.op === '+' ? it.a + it.b : it.a - it.b;
+          if (r !== it.r || r < 0 || it.top > max || (it.op === '+' ? it.r : it.a) > max) bad.push(lvl + ':' + it.id);
+        }
+        for (const it of SKILLS.math_tens.bank(lvl)) { const v = [0, 1, 2, 3].map((k) => it.start + k * it.step); if (v[3] > 100 || v.some((x, i) => i && x - v[i - 1] !== it.step)) bad.push('tens:' + it.id); }
+      }
+      return bad;
+    });
+    ok(`${tag} math answers correct`, mathChk.length === 0, mathChk.slice(0, 5).join(','));
 
     // ---- المديح: ١٢ جملة على الأقل ولا تتكرر ورا بعض ----
     const pr = await p.evaluate(() => { const { engine } = window.__app; const xs = Array.from({ length: 60 }, () => engine.praise().id); return { n: new Set(xs).size, adj: xs.some((x, i) => i && x === xs[i - 1]) }; });

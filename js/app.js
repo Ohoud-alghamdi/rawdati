@@ -7,6 +7,8 @@ import { mountTeacher } from './teacher.js';
 import * as engine from './engine.js';
 import { PROGRESS_DEFAULT, SKILLS, AREAS } from './engine.js';
 import './games/arabic.js';
+import './games/math.js';
+import './games/english.js';
 import { playRound } from './games/kit.js';
 import { runSession, STATIONS, stopBreakTimer, circle, story, moveBreak } from './session.js';
 import { gardenScreen, listenScreen, loadQuran } from './quran.js';
@@ -63,7 +65,7 @@ const SCREENS = {
     main.append(h('div', { class: 'tiles' },
       tile('session', '🌞', 'primary', () => go('session')),
       tile('garden', '🌷', '', () => go('garden')),
-      h('button', { class: 'tile', 'data-nav': 'arabic', 'aria-label': 'arabic', onclick: () => { audio.unlock(); go('area', { area: 'arabic' }); } }, h('span', { class: 'glyph-tile' }, 'أ ب ت')),
+      ...[['arabic', 'أ ب ت'], ['math', '١ ٢ ٣'], ['english', 'A B C']].map(([area, label]) => h('button', { class: 'tile', 'data-nav': area, 'aria-label': area, onclick: () => { audio.unlock(); go('area', { area }); } }, h('span', { class: 'glyph-tile' + (area === 'english' ? ' en' : ''), dir: area === 'english' ? 'ltr' : null }, label))),
       tile('story', '📚', '', () => go('story')),
       ...STATIONS.filter((s) => !s.available).map((s) => h('button', { class: 'tile soon', 'data-nav': s.id, 'aria-label': s.id + ' قريباً', onclick: () => { audio.unlock(); audio.prompt(G.soon); } }, h('span', { class: 'emoji' }, s.emoji), h('span', { class: 'soon-tag' }, '⏳')))));
     if (greet) audio.prompt(G.hello);

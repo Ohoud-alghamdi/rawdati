@@ -18,7 +18,7 @@ export async function playRound(host, skillId, { gameId, level, onStar } = {}) {
   const head = h('div', { class: 'game-head' },
     h('span', { class: 'game-emoji' }, game.emoji),
     h('span', { class: 'lvl', title: 'المستوى' }, ...Array.from({ length: 10 }, (_, i) => h('i', { class: i < lvl ? 'on' : '' }))));
-  const stage = h('div', { class: 'stage' });
+  const stage = h('div', { class: 'stage', dir: skill.area === 'english' ? 'ltr' : 'rtl' });
   host.append(head, stage);
   window.__round = { skill: skillId, game: game.id, level: lvl, state: 'playing', q: 0 };
   const api = {
@@ -45,14 +45,20 @@ export function choice(stage, spec, api) {
     stage.innerHTML = '';
     if (spec.stem) stage.append(h('div', { class: 'stem' }, spec.stem));
     const grid = h('div', { class: 'opts ' + (spec.cls || ''), style: spec.cols ? { gridTemplateColumns: `repeat(${spec.cols}, 1fr)` } : null });
-    let busy = false, wrong = 0;
+    let busy = false, wrong = 0, heard = null;
     const same = spec.eq || ((a, b) => a === b);
     for (const o of spec.options) {
       const ok = same(o.value, spec.answer);
-      const b = h('button', { class: 'opt ' + (o.cls || ''), 'data-ok': TEST && ok ? '1' : null, 'aria-label': o.aria || null }, o.label);
+      const b = h('button', { class: 'opt ' + (o.cls || '') + (o.say ? ' hearable' : ''), 'data-ok': TEST && ok ? '1' : null, 'data-say': o.say ? '1' : null, 'aria-label': o.aria || null }, o.label);
       b.addEventListener('click', async () => {
         if (busy) return; audio.unlock();
         busy = true;
+        // خيار مسموع: اللمسة الأولى تُسمِع الخيار، والثانية تختاره (للطفلة التي لا تقرأ)
+        if (o.say && heard !== b) {
+          grid.querySelectorAll('.heard').forEach((x) => x.classList.remove('heard'));
+          heard = b; b.classList.add('heard');
+          await audio.say(o.say); busy = false; return;
+        }
         if (ok) {
           b.classList.add('right');
           if (wrong === 0) { api.star(); starPop(b); }
@@ -181,11 +187,12 @@ export function order(api, { prompt, parts, extra = [], stem }) {
     let next = 0, wrong = 0, busy = false;
     const all = shuffle([...parts.map((p, i) => ({ ...p, i })), ...extra.map((p) => ({ ...p, i: -1 }))]);
     for (const t of all) {
-      const b = h('button', { class: 'opt tile', 'data-order': TEST ? t.i : null }, t.label);
+      const b = h('button', { class: 'opt tile' + (t.cls ? ' ' + t.cls : ''), 'data-order': TEST ? t.i : null, 'data-k': TEST && t.key !== undefined ? t.key : null }, t.label);
       b.addEventListener('click', async () => {
         if (busy || b.disabled) return; audio.unlock();
         busy = true;
-        if (t.i === next) {
+        // قطع متطابقة (نفس key) تصلح لأي موضع يطلبها
+        if (t.i === next || (t.key !== undefined && t.key === parts[next].key && !b.disabled)) {
           b.disabled = true; b.classList.add('used');
           slots.children[next].append(h('span', {}, t.label)); slots.children[next].classList.add('filled');
           next++;

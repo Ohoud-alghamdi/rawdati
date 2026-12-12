@@ -37,7 +37,10 @@ def build_ssml(p, rate=RATE):
     lang = 'en-US' if p['lang'] == 'en' else 'ar-SA'
     voice = VOICE_EN if p['lang'] == 'en' else VOICE_AR
     if p.get('carrier'):
-        inner = f"{ssml_body(p['carrier'])}<break time=\"{CROP_BREAK_MS}ms\"/>{html.escape(p['t'])}"
+        tail = html.escape(p['t'])
+        # صوت إنجليزي مفرد (فونيم): ننطقه بـ IPA حتى لا يُقرأ اسم الحرف
+        if p.get('ipa'): tail = f'<phoneme alphabet="ipa" ph="{html.escape(p["ipa"])}">{tail}</phoneme>'
+        inner = f"{ssml_body(p['carrier'])}<break time=\"{CROP_BREAK_MS}ms\"/>{tail}"
     else:
         inner = ssml_body(p['t'])
     return (f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="{lang}">'
@@ -118,8 +121,16 @@ def verify_one(p, path, carrier_path=None):
     lang = 'en' if p['lang'] == 'en' else 'ar'
     heard = transcribe(carrier_path or path, lang)
     if lang == 'en':
-        ok = similar(norm_en(p['t']), norm_en(heard)) >= 0.85
-        return ok, heard
+        hn = norm_en(heard) or ''
+        if p.get('carrier'):
+            c = norm_en(p['carrier'])
+            if similar(hn[:len(c)], c) < 0.75: return False, heard
+            # الفونيم المفرد لا يكتبه Whisper بثقة: نتحقق من الجملة الحاملة فقط، ويُدرج في قائمة «تحتاج أذناً بشرية»
+            if p['kind'] == 'phoneme': return True, heard
+            hn = hn[len(c):].strip()
+            e = norm_en(p['t'])
+            return (hn == e or similar(e, hn) >= (0.66 if len(e) <= 2 else 0.85)), heard
+        return similar(norm_en(p['t']), hn) >= 0.85, heard
     if p['kind'] == 'syllable':
         c = norm_ar(p['carrier']); hn = norm_ar(heard)
         if similar(hn[:len(c)], c) < 0.75: return False, heard
