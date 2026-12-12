@@ -32,7 +32,7 @@ export async function playRound(host, skillId, { gameId, level, onStar } = {}) {
   await game.run(api);
   window.__round.state = 'done';
   const change = recordRound(skillId, r.mistakes, r.stars);
-  if (change > 0) { confetti(document.body, 30); await audio.say(G.levelUp); }
+  if (change > 0) { confetti(document.body, 30); await audio.say(G.levelUp, ...(skill.levelUpSay ? [skill.levelUpSay(skillState(skillId).level)] : [])); }
   else await audio.say(G.roundEnd);
   window.__round.result = { ...r, change };
   return { ...r, change, game: game.id, level: lvl };
@@ -77,6 +77,12 @@ export function choice(stage, spec, api) {
     stage.append(grid);
     audio.prompt(spec.prompt || []);
   });
+}
+// سؤال نعم/لا (👍 / 👎)
+export const ynOpts = () => [{ label: h('span', { class: 'emoji' }, '👍'), value: true, aria: 'نعم' }, { label: h('span', { class: 'emoji' }, '👎'), value: false, aria: 'لا' }];
+// تدريب بلا خطأ: يُعرض الشيء، وتضغط الطفلة ✅ بعد أن تؤدّيه
+export function practice(api, { stem, prompt }) {
+  return api.choice({ stem, prompt, cls: 'one', options: [{ label: h('span', { class: 'emoji' }, '✅'), value: 1, aria: 'انتهيت', cls: 'go' }], answer: 1 });
 }
 export function starPop(el) {
   const s = h('span', { class: 'star-pop' }, '⭐');

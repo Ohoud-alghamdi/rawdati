@@ -4,7 +4,7 @@ import * as audio from './audio.js';
 export const TEACHER_SVG = `
 <svg viewBox="0 0 120 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
-    <linearGradient id="hj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1c8f83"/></linearGradient>
+    <linearGradient id="hj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
   </defs>
   <!-- الكتفان والعباءة -->
   <path d="M14 130 C16 98 34 86 60 86 C86 86 104 98 106 130 Z" fill="#5b4b8a"/>
@@ -13,7 +13,7 @@ export const TEACHER_SVG = `
   <!-- الوجه -->
   <ellipse cx="60" cy="56" rx="27" ry="31" fill="#f3c9a4"/>
   <!-- إطار الحجاب حول الوجه -->
-  <path d="M60 20 C40 20 31 36 32 56 C32 70 36 80 42 86 C36 84 28 74 27 58 C26 34 40 16 60 16 C80 16 94 34 93 58 C92 74 84 84 78 86 C84 80 88 70 88 56 C89 36 80 20 60 20 Z" fill="#1a7f75"/>
+  <path d="M60 20 C40 20 31 36 32 56 C32 70 36 80 42 86 C36 84 28 74 27 58 C26 34 40 16 60 16 C80 16 94 34 93 58 C92 74 84 84 78 86 C84 80 88 70 88 56 C89 36 80 20 60 20 Z" fill="#9333ea"/>
   <!-- طرف الحجاب تحت الذقن -->
   <path d="M38 84 C46 94 74 94 82 84 C80 96 70 104 60 104 C50 104 40 96 38 84 Z" fill="url(#hj)"/>
   <!-- الحاجبان -->

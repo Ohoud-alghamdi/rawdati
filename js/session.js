@@ -11,13 +11,13 @@ import { listenScreen, loadQuran, gardenScreen } from './quran.js';
 
 // المحطات بالترتيب. available=false → تظهر «قريباً» ولا تدخل الجلسة في المرحلة الأولى.
 export const STATIONS = [
-  { id: 'circle', emoji: '🌞', min: 3, available: true },
+  { id: 'circle', emoji: '🌞', min: 2, available: true },
   { id: 'quran', emoji: '📖', min: 4, available: true },
-  { id: 'arabic', emoji: 'أ', min: 5, available: true },
-  { id: 'math', emoji: '🔢', min: 4, available: true },
+  { id: 'arabic', emoji: 'أ', min: 4, available: true },
+  { id: 'math', emoji: '🔢', min: 3, available: true },
   { id: 'english', emoji: '🔤', min: 3, available: true },
-  { id: 'unit', emoji: '🧭', min: 3, available: false },
-  { id: 'art', emoji: '🎨', min: 3, available: false },
+  { id: 'unit', emoji: '🧭', min: 3, available: true },
+  { id: 'art', emoji: '🎨', min: 3, available: true },
   { id: 'story', emoji: '📚', min: 3, available: true },
 ];
 
@@ -171,6 +171,21 @@ export async function areaStation(root, area, minutes, onStar) {
   } while (Date.now() < end && root.isConnected && rounds < (area === 'arabic' ? 4 : 3));
 }
 
+// ---------- محطة الوحدة: مهارة موضوع الأسبوع، ثم جولة تربية إسلامية أو أمان بالتناوب يومياً ----------
+export function themeSkill(theme = weekTheme()) {
+  return Object.values(SKILLS).find((s) => s.area === 'unit' && (s.themes || []).includes(theme.id))?.id || nextSkill('unit');
+}
+export async function unitStation(root, onStar) {
+  await playRound(root, themeSkill(), { onStar });
+  if (!root.isConnected) return;
+  const day = Math.floor(Date.now() / 864e5);
+  await playRound(root, nextSkill(day % 2 ? 'islamic' : 'safety'), { onStar });
+}
+// ---------- محطة الفن: نشاط فني واحد (لا توجد إجابة خاطئة) ----------
+export async function artStation(root, onStar) {
+  await playRound(root, 'art_studio', { onStar });
+}
+
 // ---------- تشغيل الجلسة ----------
 export async function runSession(root, { onStar, onStation } = {}) {
   startBreakTimer();
@@ -185,6 +200,8 @@ export async function runSession(root, { onStar, onStation } = {}) {
     if (st.id === 'circle') await circle(root);
     if (st.id === 'quran') await quranStation(root);
     if (['arabic', 'math', 'english'].includes(st.id)) await areaStation(root, st.id, st.min, onStar);
+    if (st.id === 'unit') await unitStation(root, onStar);
+    if (st.id === 'art') await artStation(root, onStar);
     if (st.id === 'story') await story(root);
     if (!root.isConnected) return false;
     if (i < stations.length - 1) await moveBreak(root);

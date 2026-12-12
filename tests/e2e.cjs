@@ -18,6 +18,17 @@ async function answer(p, { wrong }) {
     const st = document.querySelector('.stage');
     if (!st) return false;
     const click = (el) => el && el.click();
+    // القسمة بالتساوي
+    const pool = st.querySelector('.food-pool');
+    if (pool && pool.children.length) {
+      const plate = (w) => st.querySelector(`.plate[data-who=${w}]`);
+      const done = st.querySelector('[data-done]');
+      if (wrong) { click(plate('me')); [...pool.children].forEach((f) => click(f)); click(done); await sleep(80); }
+      const foods = [...st.querySelectorAll('.food-pool .food')], half = foods.length / 2;
+      click(plate('me')); foods.slice(0, half).forEach((f) => click(f));
+      click(plate('friend')); foods.slice(half).forEach((f) => click(f));
+      click(done); return 'share';
+    }
     // اختيار من متعدد
     const opts = [...st.querySelectorAll('.opts .opt:not(.tile)')];
     if (opts.length && !st.querySelector('.trace-box')) {
@@ -107,7 +118,7 @@ async function playOne(p, skill, game, level, wrong, shotName) {
     await p.click('[data-nav=start]');
     await p.waitForSelector('.tiles');
     await p.screenshot({ path: path.join(SHOTS, `${tag}-home.png`) });
-    const skills = await p.evaluate(() => Object.values(window.__app.SKILLS).map((s) => ({ id: s.id, games: s.games.map((g) => g.id) })));
+    const skills = await p.evaluate(() => Object.values(window.__app.SKILLS).map((s) => ({ id: s.id, games: s.games.map((g) => g.id), noWrong: s.games.filter((g) => g.noWrong).map((g) => g.id) })));
 
     // ---- كل لعبة × مستويات × صح/غلط ----
     for (const s of skills) for (const g of s.games) for (const lvl of LEVELS) {
@@ -116,7 +127,8 @@ async function playOne(p, skill, game, level, wrong, shotName) {
         try {
           const r = await playOne(p, s.id, g, lvl, wrong, wrong ? null : `${tag}-${s.id}-${g}-L${lvl}.png`);
           ok(name + ' finishes', r.state === 'done' && r.level === lvl, JSON.stringify(r.result));
-          if (wrong) ok(name + ' counts mistake', r.result.mistakes >= 1, JSON.stringify(r.result));
+          if (wrong && s.noWrong.includes(g)) ok(name + ' no wrong answers (art/practice)', r.result.mistakes === 0, JSON.stringify(r.result));
+          else if (wrong) ok(name + ' counts mistake', r.result.mistakes >= 1, JSON.stringify(r.result));
           else ok(name + ' no mistakes + stars', r.result.mistakes === 0 && r.result.stars >= 1, JSON.stringify(r.result));
         } catch (e) { ok(name, false, e.message.split('\n')[0]); }
       }
@@ -167,6 +179,17 @@ async function playOne(p, skill, game, level, wrong, shotName) {
       return bad;
     });
     ok(`${tag} math answers correct`, mathChk.length === 0, mathChk.slice(0, 5).join(','));
+
+    // ---- قسم تعلّمي الإنجليزي: كل درس يُفتح ويُكمل ----
+    for (const topic of ['letters', 'colors', 'numbers', 'animals', 'fruits', 'body', 'family', 'classroom', 'feelings', 'phrases']) {
+      await p.evaluate((topic) => { window.__learn = null; window.__app.go('learn', { topic }); }, topic);
+      await p.waitForFunction(() => window.__learn && window.__learn.n > 0, null, { timeout: 4000 });
+      const n = await p.evaluate(() => window.__learn.n);
+      if (topic === 'animals') await p.screenshot({ path: path.join(SHOTS, `${tag}-learn-${topic}.png`) });
+      for (let k = 0; k < n; k++) { await p.click('[data-next]'); await p.waitForTimeout(40); }
+      const L = await p.evaluate(() => ({ ...window.__learn, end: !!document.querySelector('[data-nav=playLesson]'), txt: document.querySelector('.learn, .round-end')?.textContent || '' }));
+      ok(`${tag} learn ${topic}`, L.done && L.end && n === 6 && !L.txt.includes('null'), JSON.stringify({ n, done: L.done }));
+    }
 
     // ---- المديح: ١٢ جملة على الأقل ولا تتكرر ورا بعض ----
     const pr = await p.evaluate(() => { const { engine } = window.__app; const xs = Array.from({ length: 60 }, () => engine.praise().id); return { n: new Set(xs).size, adj: xs.some((x, i) => i && x === xs[i - 1]) }; });

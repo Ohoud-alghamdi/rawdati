@@ -9,6 +9,12 @@ import { PROGRESS_DEFAULT, SKILLS, AREAS } from './engine.js';
 import './games/arabic.js';
 import './games/math.js';
 import './games/english.js';
+import './games/units.js';
+import './games/islamic.js';
+import './games/safety.js';
+import './games/art.js';
+import { beltOf, beltSVG } from './games/safety.js';
+import { topicsGrid, runLesson } from './learn-en.js';
 import { playRound } from './games/kit.js';
 import { runSession, STATIONS, stopBreakTimer, circle, story, moveBreak } from './session.js';
 import { gardenScreen, listenScreen, loadQuran } from './quran.js';
@@ -66,16 +72,28 @@ const SCREENS = {
       tile('session', '🌞', 'primary', () => go('session')),
       tile('garden', '🌷', '', () => go('garden')),
       ...[['arabic', 'أ ب ت'], ['math', '١ ٢ ٣'], ['english', 'A B C']].map(([area, label]) => h('button', { class: 'tile', 'data-nav': area, 'aria-label': area, onclick: () => { audio.unlock(); go('area', { area }); } }, h('span', { class: 'glyph-tile' + (area === 'english' ? ' en' : ''), dir: area === 'english' ? 'ltr' : null }, label))),
-      tile('story', '📚', '', () => go('story')),
-      ...STATIONS.filter((s) => !s.available).map((s) => h('button', { class: 'tile soon', 'data-nav': s.id, 'aria-label': s.id + ' قريباً', onclick: () => { audio.unlock(); audio.prompt(G.soon); } }, h('span', { class: 'emoji' }, s.emoji), h('span', { class: 'soon-tag' }, '⏳')))));
+      ...[['unit', '🧭'], ['islamic', '🕌'], ['safety', '💖'], ['art', '🎨']].map(([area, e]) => tile(area, e, '', () => go('area', { area }))),
+      tile('story', '📚', '', () => go('story'))));
     if (greet) audio.prompt(G.hello);
   },
   async area({ area }) {
     const { main } = shell({ title: '' });
-    const grid = h('div', { class: 'tiles skills' });
-    for (const id of AREAS[area] || []) grid.append(h('button', { class: 'tile', 'data-skill': id, 'aria-label': SKILLS[id].title, onclick: () => go('play', { skill: id }) }, h('span', { class: 'glyph-tile' }, SKILLS[id].emoji)));
+    const grid = h('div', { class: 'tiles skills area-' + area });
+    // قسم «تعلّمي الإنجليزي»: دروس قبل الألعاب
+    if (area === 'english') grid.append(h('button', { class: 'tile primary learn-tile', 'data-nav': 'learnTopics', 'aria-label': 'تعلّمي الإنجليزي', onclick: () => { audio.unlock(); go('learnTopics'); } },
+      h('span', { class: 'emoji' }, '📖'), h('span', { class: 'glyph-tile en', dir: 'ltr' }, 'Learn')));
+    for (const id of AREAS[area] || []) grid.append(h('button', { class: 'tile', 'data-skill': id, 'aria-label': SKILLS[id].title, onclick: () => go('play', { skill: id }) }, h('span', { class: 'glyph-tile' }, SKILLS[id].emoji),
+      id === 'safety_body' ? beltSVG(beltOf(engine.skillState(id).level).color, 40) : null));
     main.append(grid);
     audio.prompt(G.pickGame);
+  },
+  async learnTopics() {
+    const { main } = shell({ title: '' });
+    topicsGrid(main, go);
+  },
+  async learn({ topic }) {
+    const { main } = shell({ title: '' });
+    runLesson(main, topic, go);
   },
   async play({ skill, game, level, fromParent }) {
     const { main, bumpStar, token } = shell({ title: '' });

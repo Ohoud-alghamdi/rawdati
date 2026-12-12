@@ -171,3 +171,4 @@ export const DUA = { intro: ST('نَخْتِمُ جَلْسَتَنَا بِدُ
 // وحدات المرحلة الثانية (تُستورد هنا ليشملها الفهرس)
 export * from './speech-math.js';
 export * from './speech-en.js';
+export * from './speech-p3.js';
