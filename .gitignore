@@ -1,0 +1,6 @@
+.env
+tools/out/
+node_modules/
+tests/shots/
+tests/e2e-results.json
+__pycache__/
