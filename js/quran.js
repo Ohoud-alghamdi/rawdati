@@ -7,6 +7,10 @@ import { h, toAr, confetti, TEST } from './ui.js';
 import { SURA_NAMES } from './data/sura-names.js';
 
 let DATA = null;
+// نص تنزيل يضع البسملة في أول آية من كل سورة (عدا الفاتحة). نعرضها خطوةً مستقلة،
+// فنحذفها من الآية الأولى عند العرض فقط، والملف نفسه يبقى كما هو بلا تغيير.
+const BASMALA = /^\u0628(?:\u0651\u0650|\u0650\u0651?)\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064e\u0647\u0650 \u0671\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u064e\u0640\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650 /; // بسم الله الرحمن الرحيم
+const ayahText = (sura, i) => (sura.n !== 1 && i === 1 ? sura.text[0].replace(BASMALA, '') : sura.text[i - 1]);
 export async function loadQuran() {
   if (!DATA) DATA = await (await fetch('data/quran.json')).json();
   return DATA;
@@ -96,14 +100,14 @@ export async function listenScreen(root, n, { from = 1, to, reps } = {}) {
   let i = from, skip = false;
   const play = async (a) => {
     ayahBox.innerHTML = '';
-    const text = a === 0 ? DATA.suras.find((s) => s.n === 1).text[0] : info.text[a - 1];
+    const text = a === 0 ? DATA.suras.find((s) => s.n === 1).text[0] : ayahText(info, a);
     ayahBox.append(h('span', {}, text), a ? h('span', { class: 'ayah-no' }, ' ﴿' + toAr(a) + '﴾') : '');
     for (let r = 0; r < (a ? reps : 1); r++) {
       if (stop || skip) break;
       await audio.say(audio.url(ayahUrl(rec, a ? n : 1, a || 1), text));
     }
   };
-  replay.onclick = () => { audio.unlock(); audio.say(audio.url(ayahUrl(rec, n, i), info.text[i - 1])); };
+  replay.onclick = () => { audio.unlock(); audio.say(audio.url(ayahUrl(rec, n, i), ayahText(info, i))); };
   next.onclick = () => { audio.unlock(); skip = true; audio.stop(); };
   root.cleanup = () => { stop = true; };
   await audio.say(QURAN.listen);

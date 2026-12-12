@@ -1,17 +1,37 @@
 // تخزين محلي بـ IndexedDB (بدون أي خادم). مخزنان: kv للبيانات، rec لتسجيلات الأم.
 const DB_NAME = 'rawdati';
 let dbp;
+// إن لم يتوفر IndexedDB (وضع خاص في بعض المتصفحات، أو إطار محمي)، نعمل من الذاكرة
+// حتى لا يتعطل التطبيق. لا يُحفظ التقدم حينها بعد إغلاق الصفحة.
+const mem = { kv: new Map(), rec: new Map() };
+export let memoryOnly = false;
 function open() {
   if (!dbp) dbp = new Promise((res, rej) => {
+    if (typeof indexedDB === 'undefined') throw new Error('no idb');
     const r = indexedDB.open(DB_NAME, 1);
     r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('rec'); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
-  });
+    r.onblocked = () => rej(new Error('blocked'));
+  }).catch(() => { memoryOnly = true; return null; });
   return dbp;
 }
+function memTx(store, mode, fn) {
+  const m = mem[store];
+  const fake = {
+    get: (k) => ({ result: structuredClone(m.get(k)) }),
+    put: (v, k) => { m.set(k, structuredClone(v)); return {}; },
+    delete: (k) => { m.delete(k); return {}; },
+    getAllKeys: () => ({ result: [...m.keys()] }),
+    clear: () => { m.clear(); return {}; },
+  };
+  const out = fn(fake);
+  return Promise.resolve(out && 'result' in out ? out.result : undefined);
+}
 async function tx(store, mode, fn) {
-  const db = await open();
+  let db = null;
+  try { db = await open(); } catch { db = null; }
+  if (!db) { memoryOnly = true; return memTx(store, mode, fn); }
   return new Promise((res, rej) => {
     const t = db.transaction(store, mode);
     const out = fn(t.objectStore(store));
