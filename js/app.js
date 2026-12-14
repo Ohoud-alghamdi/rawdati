@@ -53,7 +53,7 @@ function shell({ back = true, parentBtn = false, scene = '' } = {}) {
 function startScreen() {
   app.innerHTML = '';
   app.className = 'world start-scene';
-  const b = h('button', { class: 'start-btn', 'aria-label': 'ابدئي', 'data-nav': 'start' }, '▶');
+  const b = h('button', { class: 'start-btn no-em', 'aria-label': 'ابدئي', 'data-nav': 'start', html: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 9 L31 20 L14 31 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>' });
   b.addEventListener('click', () => { audio.unlock(); go('home', { greet: true }); });
   app.append(h('div', { class: 'start' },
     h('div', { class: 'logo' }, h('span', { class: 'l1' }, 'روضتي'), h('span', { class: 'spark' }, '✨')),

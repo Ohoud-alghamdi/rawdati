@@ -24,8 +24,9 @@ export function toEn(s) { return String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣�
 export function today(d = new Date()) { const z = (x) => String(x).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
 export function addDays(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return today(d); }
 export function daysBetween(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
-export function confetti(host, n = 18) {
-  const box = h('div', { class: 'confetti' });
-  for (let i = 0; i < n; i++) box.append(h('i', { style: { left: Math.random() * 100 + '%', animationDelay: Math.random() * 0.4 + 's', background: rnd(['#ffd166', '#ef476f', '#06d6a0', '#118ab2', '#c77dff']) } }));
-  host.append(box); setTimeout(() => box.remove(), 1800);
+// احتفال هادئ: نجمة واحدة تظهر بلطف ثم تختفي (بدل قصاصات ملوّنة كثيرة تُفرط في التحفيز)
+export function confetti(host) {
+  if (document.querySelector('.soft-star')) return;
+  const el = h('div', { class: 'soft-star', 'aria-hidden': 'true' }, '⭐');
+  document.body.append(el); setTimeout(() => el.remove(), 1100);
 }

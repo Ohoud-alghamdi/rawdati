@@ -47,7 +47,7 @@ export function mountTeacher(host) {
   const off = audio.onSpeak((ev) => {
     if (!wrap.isConnected) return off();
     if (ev.type === 'start') { btn.classList.add('talking'); }
-    if (ev.type === 'text') { bubble.hidden = false; bubble.textContent = ev.p.t; bubble.classList.add('fallback'); }
+    if (ev.type === 'text') { bubble.hidden = false; bubble.textContent = ev.p.t; bubble.classList.toggle('fallback', !ev.soft); }
     if (ev.type === 'end' || ev.type === 'stop') { btn.classList.remove('talking'); bubble.hidden = true; bubble.classList.remove('fallback'); }
   });
   return wrap;

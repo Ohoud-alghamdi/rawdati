@@ -92,103 +92,58 @@ export const STICKERS = [
 ];
 const ALL_STICKERS = STICKERS.flat();
 
-// ---------- الشريط العلوي (HUD) ----------
+// ---------- الشريط العلوي: هادئ وقليل الأزرار ----------
+// لا عملات ولا متجر ولا ألبوم أمام الطفلة: المكافأة كلمة طيبة ونجمة هادئة فقط.
 export function hud(go, { back = true, parentBtn = false } = {}) {
-  const coins = h('button', { class: 'coin', 'aria-label': 'النجوم', 'data-nav': 'wardrobe', onclick: () => go('wardrobe') }, h('b', {}, '⭐'), h('span', { class: 'n' }, toAr(wallet())));
-  const bar = h('header', { class: 'hud' },
-    back ? h('button', { class: 'hud-btn', 'aria-label': 'الخريطة', 'data-nav': 'home', onclick: () => go('home') }, '🗺️')
-      : h('button', { class: 'hud-hero', 'aria-label': 'خزانتي', 'data-nav': 'wardrobe', onclick: () => go('wardrobe') }, avatar(46)),
+  const bar = h('header', { class: 'hud calm' },
+    back ? h('button', { class: 'hud-btn', 'aria-label': 'الرئيسية', 'data-nav': 'home', onclick: () => go('home') }, '🏠') : null,
     h('span', { class: 'hud-gap' }),
-    coins,
-    h('button', { class: 'hud-btn', 'aria-label': 'ألبومي', 'data-nav': 'album', onclick: () => go('album') }, '📒'),
     parentBtn ? h('button', { class: 'hud-btn lock', 'aria-label': 'لوحة الأم', 'data-nav': 'parent', onclick: () => go('parent') }, '🔒') : null);
-  const bump = () => { coins.lastChild.textContent = toAr(wallet()); coins.classList.remove('bump'); void coins.offsetWidth; coins.classList.add('bump'); };
-  return { bar, bump };
+  return { bar, bump: () => {} };
 }
 
-// ---------- خريطة الرحلة (الرئيسية): بحر وجزر، والبطلة في منطادها ----------
+// ---------- الرئيسية: لوحة هادئة ----------
+// زر كبير لجلسة اليوم، وتحته الأقسام في شبكة ثابتة: بلا حركة دائمة ولا زخارف متحركة.
 export function worldMap(main, go, theme) {
-  const quest = h('button', { class: 'quest voyage', 'data-nav': 'session', 'aria-label': 'رحلة اليوم', onclick: () => { audio.unlock(); go('session'); } });
-  quest.innerHTML = `<span class="sky-clouds" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="voy-balloon">${balloonSVG(heroInner())}</span>`;
-  quest.append(h('span', { class: 'quest-go' }, h('span', { class: 'quest-play no-em', html: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 9 L31 20 L14 31 Z" fill="#ff4f9a" stroke="#ff4f9a" stroke-width="4" stroke-linejoin="round"/></svg>' })),
-    theme ? h('span', { class: 'trip-tag' }, h('span', { class: 'tt-e' }, theme.emoji), h('span', { class: 'tt-n' }, theme.name.replace(/[\u064B-\u0652]/g, ''))) : null);
-  const map = h('div', { class: 'map tiles sea' });
-  const ROW = 170;
-  const pts = LANDS.map((l, i) => ({ x: i % 2 ? 70 : 30, y: i * ROW + 92 }));
-  const H = LANDS.length * ROW + 40;
-  map.style.height = H + 'px';
-  const d = pts.map((p, i) => (i ? `C ${pts[i - 1].x} ${pts[i - 1].y + ROW / 2}, ${p.x} ${p.y - ROW / 2}, ${p.x} ${p.y}` : `M ${p.x} ${p.y}`)).join(' ');
-  map.innerHTML = `<svg class="road" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="flight"/></svg>`;
-  const deco = ['⛵', '🐬', '🐠', '🐳', '🦩', '⛵', '🐢', '🐟', '🪸'];
-  LANDS.forEach((l, i) => {
-    const p = pts[i];
-    map.append(h('span', { class: 'deco', style: { top: p.y - 20 + 'px', left: (i % 2 ? 6 : 78) + '%' }, 'aria-hidden': 'true' }, deco[i % deco.length]));
+  const quest = h('button', { class: 'quest calm-quest', 'data-nav': 'session', 'aria-label': 'جلسة اليوم', onclick: () => { audio.unlock(); go('session'); } },
+    h('span', { class: 'cq-e' }, theme?.emoji || '🌤️'),
+    h('span', { class: 'quest-go' }, h('span', { class: 'quest-play no-em', html: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 9 L31 20 L14 31 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>' })));
+  const map = h('div', { class: 'map calm-grid' });
+  LANDS.forEach((l) => {
     const nav = l.nav === 'area' ? () => go('area', { area: l.id }) : () => go(l.nav);
-    const btn = h('button', { class: 'land isle', 'data-nav': l.id, 'aria-label': l.id, style: { top: p.y - 82 + 'px', left: `calc(${p.x}% - 88px)` },
-      onclick: () => { audio.unlock(); nav(); } },
-    h('span', { class: 'land-sign' + (l.ltr ? ' en' : ''), dir: l.ltr ? 'ltr' : null }, l.sign),
-    AREAS[l.id] ? starRow(landStars(l.id)) : null);
-    btn.insertAdjacentHTML('afterbegin', ISLAND_ART[l.id]());
-    map.append(btn);
+    map.append(h('button', { class: 'land calm-tile tone-' + l.bg, 'data-nav': l.id, 'aria-label': l.id, onclick: () => { audio.unlock(); nav(); } },
+      h('span', { class: 'ct-e' }, l.home),
+      h('span', { class: 'ct-sign' + (l.ltr ? ' en' : ''), dir: l.ltr ? 'ltr' : null }, l.sign)));
   });
   main.append(quest, map);
 }
 
-// ---------- داخل الأرض: طريق المستويات ----------
+// ---------- داخل القسم: شبكة ألعاب بسيطة ----------
 export function levelPath(main, area, go, { extra = [] } = {}) {
   const land = LANDS.find((l) => l.id === area);
-  const banner = h('div', { class: 'land-banner isle-banner bg-' + (land?.bg || 'rose') }, h('span', { class: 'lb-sign' + (land?.ltr ? ' en' : ''), dir: land?.ltr ? 'ltr' : null }, land?.sign || ''));
-  if (ISLAND_ART[area]) banner.insertAdjacentHTML('afterbegin', ISLAND_ART[area]());
-  main.append(banner);
+  main.append(h('div', { class: 'land-banner calm-banner tone-' + (land?.bg || 'rose') },
+    h('span', { class: 'cb-e' }, land?.home || ''),
+    h('span', { class: 'lb-sign' + (land?.ltr ? ' en' : ''), dir: land?.ltr ? 'ltr' : null }, land?.sign || '')));
   const ids = AREAS[area] || [];
-  const nodes = [...extra, ...ids.map((id) => ({ id, skill: true }))];
-  const path = h('div', { class: 'lpath tiles skills area-' + area });
-  const XS = [50, 76, 50, 24];
-  const ROW = 120, H = nodes.length * ROW + 20;
-  path.style.height = H + 'px';
-  const pts = nodes.map((_, i) => ({ x: XS[i % 4], y: i * ROW + 64 }));
-  const d = pts.map((p, i) => (i ? `L ${p.x} ${p.y}` : `M ${p.x} ${p.y}`)).join(' ');
-  path.innerHTML = `<svg class="road" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="road-base thin"/><path d="${d}" class="road-dash"/></svg>`;
-  nodes.forEach((n, i) => {
-    const p = pts[i];
-    const pos = { top: p.y - 46 + 'px', left: `calc(${p.x}% - 46px)` };
-    if (!n.skill) { path.append(h('button', { class: 'lnode special', style: pos, ...n.attrs, onclick: () => { audio.unlock(); n.onclick(); } }, h('span', { class: 'ln-e' + (n.ltr ? ' en' : '') }, n.label))); return; }
-    const st = skillState(n.id);
-    path.append(h('button', { class: 'lnode' + (st.level >= 10 ? ' crown' : ''), 'data-skill': n.id, 'aria-label': SKILLS[n.id].title, style: pos, onclick: () => { audio.unlock(); go('play', { skill: n.id }); } },
-      h('span', { class: 'ln-e' }, SKILLS[n.id].emoji),
-      h('span', { class: 'ln-lvl' }, toAr(st.level)),
-      starRow(starsOf(st.level)),
-      n.badge ? n.badge(st) : null));
+  const grid = h('div', { class: 'lpath calm-skills area-' + area });
+  extra.forEach((n) => grid.append(h('button', { class: 'lnode special', ...n.attrs, onclick: () => { audio.unlock(); n.onclick(); } }, h('span', { class: 'ln-e' + (n.ltr ? ' en' : '') }, n.label))));
+  ids.forEach((id) => {
+    const st = skillState(id);
+    grid.append(h('button', { class: 'lnode', 'data-skill': id, 'aria-label': SKILLS[id].title, onclick: () => { audio.unlock(); go('play', { skill: id }); } },
+      h('span', { class: 'ln-e' }, SKILLS[id].emoji),
+      h('span', { class: 'ln-dots', 'aria-hidden': 'true' }, ...[1, 2, 3].map((k) => h('i', { class: starsOf(st.level) >= k ? 'on' : '' })))));
   });
-  main.append(path);
+  main.append(grid);
 }
 
-// ---------- صندوق الكنز بعد الجولة ----------
+// ---------- نهاية الجولة: نجمة هادئة وكلمة طيبة (بلا صندوق ولا مفاجآت) ----------
 export async function treasure(host, { stars = 0, levelUp = false } = {}) {
-  const box = h('div', { class: 'chest-wrap' });
-  const chest = h('button', { class: 'chest', 'aria-label': 'افتحي الصندوق', 'data-chest': '1' });
-  chest.innerHTML = `<svg viewBox="0 0 120 100" aria-hidden="true">
-    <rect x="12" y="44" width="96" height="50" rx="10" fill="#c26a2e"/><rect x="12" y="44" width="96" height="50" rx="10" fill="none" stroke="#7a3d15" stroke-width="4"/>
-    <rect x="52" y="44" width="16" height="50" fill="#ffd34d"/>
-    <g class="lid"><path d="M12 48 C12 20 108 20 108 48 Z" fill="#e0843c" stroke="#7a3d15" stroke-width="4"/><rect x="52" y="24" width="16" height="24" fill="#ffd34d"/></g>
-    <rect x="50" y="52" width="20" height="16" rx="4" fill="#fff4b8" stroke="#7a3d15" stroke-width="3"/></svg>`;
-  box.append(h('div', { class: 'earned' }, h('b', {}, '⭐'), h('span', { dir: 'ltr' }, '+' + toAr(stars)), levelUp ? h('span', { class: 'lvl-up' }, '⬆️') : null), chest);
-  host.append(box);
-  audio.prompt(W.openChest);
-  await new Promise((res) => chest.addEventListener('click', res, { once: true }));
-  audio.unlock(); audio.stop();
-  chest.classList.add('open'); chest.disabled = true;
-  const have = (P().stickers ||= []);
-  const missing = ALL_STICKERS.filter((s) => !have.includes(s));
-  let got, isNew = false;
-  if (missing.length) { got = rnd(missing); have.push(got); isNew = true; } else { got = rnd(ALL_STICKERS); P().stars++; }
-  db.save('progress');
-  confetti(document.body, 26);
-  box.append(h('div', { class: 'sticker-pop' + (isNew ? ' new' : ''), 'data-sticker': got }, got));
-  await audio.say(isNew ? W.newSticker : W.dupSticker);
+  host.append(h('div', { class: 'calm-end' },
+    h('span', { class: 'ce-star' }, '⭐'),
+    stars ? h('span', { class: 'ce-n', dir: 'ltr' }, '+' + toAr(stars)) : null,
+    levelUp ? h('span', { class: 'ce-up' }, '🌱') : null));
   if (TEST) await sleep(10);
-  return { sticker: got, isNew };
+  return {};
 }
 
 // ---------- ألبوم الملصقات ----------
@@ -241,18 +196,12 @@ export function wardrobe(main, onChange) {
   audio.prompt(W.shop);
 }
 
-// ---------- بداية فصل الرحلة: المنطاد يطير فوق البحر إلى جزيرة الأسبوع ----------
+// ---------- بداية الجلسة: موضوع الأسبوع بهدوء ----------
 export async function tripIntro(host, theme) {
-  const scene = h('div', { class: 'trip-scene' });
-  scene.innerHTML = `<div class="ts-sky"><i></i><i></i></div><div class="ts-sea"></div>
-    <div class="ts-isle">${themeIsland(emojiSrc(theme.emoji))}</div>
-    <div class="ts-balloon">${balloonSVG(heroInner())}</div>`;
-  const go = h('button', { class: 'tile primary trip-go', 'data-nav': 'tripGo', 'aria-label': 'هيا' }, h('span', { class: 'emoji' }, '🚀'));
+  const scene = h('div', { class: 'calm-intro' }, h('span', { class: 'ci-e' }, theme.emoji));
+  const go = h('button', { class: 'tile primary trip-go', 'data-nav': 'tripGo', 'aria-label': 'هيا' }, h('span', { class: 'emoji' }, '▶️'));
   host.append(scene);
   await audio.say(TRIP.intro[theme.id]);
-  scene.classList.add('arrive');
-  await sleep(TEST ? 10 : 2200);
-  await audio.say(TRIP.arrive);
   host.append(go);
   await new Promise((res) => go.addEventListener('click', res, { once: true }));
   audio.unlock();
