@@ -70,6 +70,18 @@ function pickVoice(lang) {
 }
 // أصوات الحروف الإنجليزية تقريبية، لأن صوت المتصفح ينطق اسم الحرف لا صوته
 const PHON = { s: 'sss', a: 'ah', t: 'tuh', p: 'puh', i: 'ih', n: 'nnn', m: 'mmm', d: 'duh', g: 'guh', o: 'oh', c: 'kuh', k: 'kuh', e: 'eh', u: 'uh', r: 'rrr', h: 'huh', b: 'buh', f: 'fff', l: 'lll', j: 'juh', v: 'vvv', w: 'wuh', x: 'ks', y: 'yuh', z: 'zzz', q: 'kwuh' };
+// بعض الجوالات (كروم أندرويد) تحمّل قائمة الأصوات متأخرة قليلاً، فننتظرها حتى ثانيتين أول مرة
+let voicesWait = null;
+function waitVoices() {
+  if (!synth || voices.length) return Promise.resolve();
+  voicesWait ||= new Promise((res) => {
+    const t = setTimeout(res, 2000);
+    synth.addEventListener?.('voiceschanged', () => { loadVoices(); if (voices.length) { clearTimeout(t); res(); } });
+    const poll = setInterval(() => { loadVoices(); if (voices.length) { clearInterval(poll); clearTimeout(t); res(); } }, 150);
+    setTimeout(() => clearInterval(poll), 2100);
+  });
+  return voicesWait;
+}
 export function canSpeak(p) { return !!(synth && p && p.t && pickVoice(p.lang)); }
 function speakTTS(p, myGen) {
   return new Promise((resolve) => {
@@ -95,6 +107,7 @@ async function playOne(p, myGen) {
   spoken.push(p.id || p.url);
   emit({ type: 'start', p });
   const src = await srcFor(p);
+  if (!src && !TEST && synth) await waitVoices();
   if (src && !TEST) await playSrc(src, myGen);
   else if (!TEST && settings().browserVoice !== false && canSpeak(p)) {
     emit({ type: 'text', p, soft: true });

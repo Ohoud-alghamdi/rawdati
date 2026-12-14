@@ -5,6 +5,7 @@ import { G, AR } from './speech.js';
 import { h, $, TEST } from './ui.js';
 import { mountTeacher } from './teacher.js';
 import { startEmojiArt } from './emoji-art.js';
+import { VERSION } from './version.js';
 import * as engine from './engine.js';
 import { PROGRESS_DEFAULT, SKILLS, AREAS } from './engine.js';
 import './games/arabic.js';
@@ -30,7 +31,16 @@ let screenToken = 0;
 
 async function boot() {
   await Promise.all([db.load('settings', SETTINGS_DEFAULT), db.load('progress', PROGRESS_DEFAULT), db.load('quran', QURAN_DEFAULT), audio.init(), loadQuran()]);
-  if ('serviceWorker' in navigator && !TEST) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && !TEST) {
+    // عند وصول إصدار جديد: يُعاد تحميل الصفحة مرة واحدة فيظهر التحديث مباشرة
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  }
   startEmojiArt(document.body);
   window.__app = { go, SKILLS, AREAS, db, engine, audio };
   startScreen();
@@ -58,6 +68,7 @@ function startScreen() {
   app.append(h('div', { class: 'start' },
     h('div', { class: 'logo' }, h('span', { class: 'l1' }, 'روضتي'), h('span', { class: 'spark' }, '✨')),
     avatar(150), b,
+    h('div', { class: 'ver', dir: 'ltr' }, 'v ' + VERSION),
     h('div', { class: 'hills', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'))));
 }
 
