@@ -65,7 +65,7 @@ def trim(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pack'); ap.add_argument('--kind'); ap.add_argument('--limit', type=int, default=0)
-    ap.add_argument('--redo', action='store_true'); ap.add_argument('--redo-engine', action='store_true', help='أعيدي توليد ما صُنع بمحرك آخر فقط'); ap.add_argument('--shard', default='0/1')
+    ap.add_argument('--redo', action='store_true'); ap.add_argument('--only-failed', action='store_true'); ap.add_argument('--redo-engine', action='store_true', help='أعيدي توليد ما صُنع بمحرك آخر فقط'); ap.add_argument('--shard', default='0/1')
     a = ap.parse_args()
     subprocess.run(['node', str(ROOT / 'tools/tts/export_phrases.mjs')], check=True)
     phr = json.loads((ROOT / 'tools/out/phrases.json').read_text())
@@ -77,6 +77,9 @@ def main():
     todo = [p for p in phr if p['lang'] == 'ar' and (not a.pack or p['pack'] == a.pack)
             and (not a.kind or p['kind'] == a.kind) and (a.redo or (p['id'] not in manifest and p['id'] not in base)
                  or (a.redo_engine and {**base, **manifest}.get(p['id'], {}).get('v') != ENGINE))]
+    if a.only_failed:
+        bad = set(failed) | set(json.loads((AUDIO / 'failed.json').read_text()) if (AUDIO / 'failed.json').exists() else {})
+        todo = [p for p in phr if p['lang'] == 'ar' and p['id'] in bad and (not a.kind or p['kind'] == a.kind)]
     todo = todo[k::n]
     if a.limit: todo = todo[:a.limit]
     print(len(todo), 'to generate', flush=True)
@@ -134,7 +137,7 @@ def main():
         if p['kind'] == 'number' and h in [norm(x) for x in p.get('alt', [])]: s = 1.0
         # الحدّ الأعلى المعقول لطول الجملة
         if d > 0.11 * len(e) + 2.0: s -= 0.3
-        return s, s >= (0.8 if p['kind'] == 'number' else 0.86)
+        return s, s >= (0.8 if p['kind'] == 'number' else float(os.environ.get('MIN_OK', 0.86)))
 
     t0 = time.time()
     for i, p in enumerate(todo, 1):
@@ -143,7 +146,7 @@ def main():
         tries = int(os.environ.get('TRIES_SYL', 6)) if p['kind'] == 'syllable' else int(os.environ.get('TRIES', 4))
         best = None; log = []
         for k in range(tries):
-            lang = 'ar-MSA' if k % 2 == 0 else 'ar-SA'
+            lang = 'ar-SA' if k % 3 == 2 else 'ar-MSA'  # الفصحى أولاً لأنها أدق نطقاً
             try:
                 x = trim(tts(text, lang))
             except Exception as ex:
@@ -154,8 +157,13 @@ def main():
             log.append(f'{lang} {len(x)/SR:.2f}s {s:.2f} {heard}')
             if not best or s > best[0]: best = (s, x, heard)
             if ok: break
-        ok = best is not None and (best[0] >= (0.95 if p['kind'] == 'syllable' else 0.8))
-        if best is not None and (ok or best[0] >= 0.6):
+        ok = best is not None and (best[0] >= (0.95 if p['kind'] == 'syllable' else float(os.environ.get('MIN_OK', 0.8))))
+        prev = {**base, **manifest}.get(p['id'], {})
+        # إن لم يصل الصوت المطلوب للدقة، نُبقي ملفاً سابقاً صحيح النطق من محرك آخر بدل استبداله بنطق خاطئ
+        keep_prev = not ok and prev and prev.get('v') not in (None, ENGINE) and os.environ.get('KEEP_PREV') == '1'
+        if keep_prev:
+            failed[p['id']] = {'t': p['t'], 'kept': prev.get('v'), 'tries': log}
+        elif best is not None and (ok or best[0] >= 0.6):
             d = AUDIO / p['pack']; d.mkdir(parents=True, exist_ok=True)
             x = best[1]
             if short:
