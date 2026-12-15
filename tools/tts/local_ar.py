@@ -13,12 +13,15 @@ import numpy as np, soundfile as sf, torch
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AUDIO = ROOT / 'audio'
-SR = 22050
+# ENGINE=f5 (الافتراضي): IbrahimSalah/Arabic-F5-TTS-v2 — نطق فصيح صحيح، يستنسخ نبرة المعلّمة من مقطع مرجعي.
+# ENGINE=magpie: AhmedEladl/Magpie-TTS-Saudi-Arabic — أكثر بشرية لكن نطقه للفصحى أضعف.
+ENGINE = os.environ.get('ENGINE', 'f5')
+SR = 24000 if ENGINE == 'f5' else 22050
 torch.set_num_threads(int(os.environ.get('THREADS', os.cpu_count())))
-
-import nemo.collections.tts.parts.utils.tts_dataset_utils as U
-U.LANGUAGE_TOKENIZER_MAP.update({'ar-SA': ['arabic_SA_chartokenizer'], 'ar-MSA': ['arabic_MSA_chartokenizer']})
-from nemo.collections.tts.modules.magpietts_inference.utils import ModelLoadConfig, load_magpie_model
+if ENGINE == 'magpie':
+    import nemo.collections.tts.parts.utils.tts_dataset_utils as U
+    U.LANGUAGE_TOKENIZER_MAP.update({'ar-SA': ['arabic_SA_chartokenizer'], 'ar-MSA': ['arabic_MSA_chartokenizer']})
+    from nemo.collections.tts.modules.magpietts_inference.utils import ModelLoadConfig, load_magpie_model
 from faster_whisper import WhisperModel
 
 TASHKEEL = re.compile(r'[ً-ْٰـ]')
@@ -62,7 +65,7 @@ def trim(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pack'); ap.add_argument('--kind'); ap.add_argument('--limit', type=int, default=0)
-    ap.add_argument('--redo', action='store_true'); ap.add_argument('--shard', default='0/1')
+    ap.add_argument('--redo', action='store_true'); ap.add_argument('--redo-engine', action='store_true', help='أعيدي توليد ما صُنع بمحرك آخر فقط'); ap.add_argument('--shard', default='0/1')
     a = ap.parse_args()
     subprocess.run(['node', str(ROOT / 'tools/tts/export_phrases.mjs')], check=True)
     phr = json.loads((ROOT / 'tools/out/phrases.json').read_text())
@@ -72,15 +75,33 @@ def main():
     manifest = json.loads(mp.read_text()) if mp.exists() else {}
     failed = json.loads(fp.read_text()) if fp.exists() else {}
     todo = [p for p in phr if p['lang'] == 'ar' and (not a.pack or p['pack'] == a.pack)
-            and (not a.kind or p['kind'] == a.kind) and (a.redo or (p['id'] not in manifest and p['id'] not in base))]
+            and (not a.kind or p['kind'] == a.kind) and (a.redo or (p['id'] not in manifest and p['id'] not in base)
+                 or (a.redo_engine and {**base, **manifest}.get(p['id'], {}).get('v') != ENGINE))]
     todo = todo[k::n]
     if a.limit: todo = todo[:a.limit]
     print(len(todo), 'to generate', flush=True)
-    model, _ = load_magpie_model(ModelLoadConfig(nemo_file=os.environ['MAGPIE'], codecmodel_path=os.environ['CODEC']), device='cpu')
-    model.eval()
+    if ENGINE == 'magpie':
+        model, _ = load_magpie_model(ModelLoadConfig(nemo_file=os.environ['MAGPIE'], codecmodel_path=os.environ['CODEC']), device='cpu')
+        model.eval()
+    else:
+        from omegaconf import OmegaConf
+        from hydra.utils import get_class
+        from f5_tts.infer.utils_infer import load_model, load_vocoder, infer_process, preprocess_ref_audio_text
+        d5 = pathlib.Path(os.environ['F5_DIR'])
+        cfg = OmegaConf.load(d5 / 'F5TTS_Base_8_18.yaml')
+        vocoder = load_vocoder(vocoder_name='vocos', is_local=False, device='cpu')
+        f5 = load_model(get_class(f"f5_tts.model.{cfg.model.backbone}"), cfg.model.arch, str(d5 / os.environ.get('F5_CKPT', 'model_547500_8_18.pt')),
+                        mel_spec_type='vocos', vocab_file=str(d5 / 'vocab.txt'), device='cpu')
+        ref_audio, ref_text = preprocess_ref_audio_text(os.environ['F5_REF'], os.environ['F5_REF_TEXT'], show_info=lambda *a: None)
     asr = WhisperModel('large-v3-turbo', device='cpu', compute_type='int8', cpu_threads=int(os.environ.get('THREADS', 4)))
 
     def tts(text, lang):
+        if ENGINE == 'f5':
+            # المحاولات المتتالية تختلف قليلاً في السرعة حتى لا تتكرر نفس النتيجة
+            sp = 0.9 if lang == 'ar-MSA' else 0.85
+            wav, sr, _ = infer_process(ref_audio, ref_text, text, f5, vocoder, mel_spec_type='vocos', nfe_step=int(os.environ.get('NFE', 32)),
+                                       cfg_strength=1.8, speed=sp, device='cpu', show_info=lambda *a: None, progress=None)
+            return np.asarray(wav, dtype=np.float32)
         with torch.no_grad():
             r = model.do_tts(transcript=text, language=lang, apply_TN=False)
         x = r[0].cpu().numpy()
@@ -119,7 +140,7 @@ def main():
     for i, p in enumerate(todo, 1):
         short = p['kind'] == 'syllable' and syl_shape(p['t']) == 'short'
         text = syl_text(long_of(p['t']) if short else p['t']) if p['kind'] == 'syllable' else p['t']
-        tries = 6 if p['kind'] == 'syllable' else 4
+        tries = int(os.environ.get('TRIES_SYL', 6)) if p['kind'] == 'syllable' else int(os.environ.get('TRIES', 4))
         best = None; log = []
         for k in range(tries):
             lang = 'ar-MSA' if k % 2 == 0 else 'ar-SA'
@@ -146,7 +167,7 @@ def main():
                 sf.write(tf.name, np.concatenate([pad, x, pad]), SR)
                 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', tf.name, '-af', 'loudnorm=I=-18:TP=-1.5:LRA=11',
                                 '-ar', str(SR), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '48k', str(d / f"{p['id']}.mp3")], check=True)
-            manifest[p['id']] = {'f': f"{p['pack']}/{p['id']}.mp3", 'v': 'magpie-sa'}
+            manifest[p['id']] = {'f': f"{p['pack']}/{p['id']}.mp3", 'v': ENGINE}
             if ok: failed.pop(p['id'], None)
             else: failed[p['id']] = {'t': p['t'], 'kept': 'best-effort', 'tries': log}
         else:
