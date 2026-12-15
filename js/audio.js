@@ -14,11 +14,13 @@ export const TEST = new URLSearchParams(location.search).has('test');
 export const spoken = []; // سجلّ للاختبارات
 window.__spoken = spoken;
 
+// في نسخة المعاينة (رابط Claude) تُجلب ملفات الصوت من نسخة GitHub عبر CDN، لأن المعاينة لا تتسع لها
+const BASE = (typeof window !== 'undefined' && window.RAWDATI_AUDIO_BASE) || '';
 export async function init() {
-  try { manifest = await (await fetch('audio/manifest.json', { cache: 'no-cache' })).json(); } catch { manifest = {}; }
+  try { manifest = await (await fetch(BASE + 'audio/manifest.json', { cache: 'no-cache' })).json(); } catch { manifest = {}; }
 }
 export function hasAudio(p) { return !!manifest[p.id]; }
-export function allFiles() { return [...new Set(Object.values(manifest).map((m) => 'audio/' + m.f))]; }
+export function allFiles() { return [...new Set(Object.values(manifest).map((m) => BASE + 'audio/' + m.f))]; }
 export function onSpeak(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function emit(ev) { listeners.forEach((f) => f(ev)); }
 
@@ -29,7 +31,7 @@ async function srcFor(p) {
   const rec = await db.get(p.id, 'rec').catch(() => null);
   if (rec) return URL.createObjectURL(rec);
   const m = manifest[p.id];
-  return m ? 'audio/' + m.f : null;
+  return m ? BASE + 'audio/' + m.f : null;
 }
 
 let current = null; // إنهاء التشغيل الحالي (يُستدعى عند الإيقاف)
