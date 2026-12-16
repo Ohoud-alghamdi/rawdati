@@ -69,8 +69,9 @@ export async function gardenScreen(root, { onListen } = {}) {
     b.addEventListener('click', async () => {
       audio.unlock();
       const msg = { thirsty: QURAN.thirsty, bloom: QURAN.bloom, learning: QURAN.growing, none: QURAN.seed }[st];
-      await audio.prompt(QURAN.suraName[n], msg);
-      if (st !== 'none' && onListen) onListen(n);
+      // كل سورة تُفتح للاستماع مباشرة، حتى قبل أن تبدأها الأم في لوحتها
+      if (onListen) { await audio.prompt(QURAN.suraName[n]); onListen(n); }
+      else await audio.prompt(QURAN.suraName[n], msg);
     });
     grid.append(b);
   }
