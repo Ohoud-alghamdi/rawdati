@@ -1,0 +1,75 @@
+/* ===== الإخراج الثالث: بطاقات واضحة بصور كبيرة وأسماء مكتوبة، ألوان دافئة غير صاخبة، بلا حركة مستمرة ===== */
+:root {
+  --bg: #fff8f1; --ink: #3b2f45; --soft-ink: #85778f;
+  --rose: #ffe1e8; --rose-d: #f29bb2; --sky: #dcefff; --sky-d: #84b8ea; --mint: #d9f5e8; --mint-d: #6fc8a0;
+  --lilac: #ece3ff; --lilac-d: #a98ae6; --leaf: #e6f4d4; --leaf-d: #95c56a; --sand: #fff0d2; --sand-d: #e3b45f;
+  --peach: #ffe6d6; --peach-d: #f0a073; --sun: #fff5c4; --sun-d: #e9c642; --night: #e3e6ff; --night-d: #8c93dd;
+}
+html, body, #app, #app.world, #app.world[class] { background: var(--bg) !important; }
+.main { padding: 4px 16px 28px; max-width: 720px; margin: 0 auto; }
+
+/* درس اليوم */
+.v3-today { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 14px; width: 100%;
+  min-height: 132px; padding: 16px 18px; margin: 6px 0 20px; border: 0; border-radius: 30px; cursor: pointer; text-align: start;
+  background: linear-gradient(135deg, #ff9fbd 0%, #c79bff 100%); color: #fff; box-shadow: 0 8px 0 #a874d6, 0 14px 30px rgba(168,116,214,.25); }
+.v3-today:active { transform: translateY(4px); box-shadow: 0 4px 0 #a874d6; }
+.v3-today-art { width: 92px; height: 92px; display: grid; place-items: center; font-size: 58px; line-height: 1; background: rgba(255,255,255,.28); border-radius: 26px; }
+.v3-today-art img { width: 70px; height: 70px; }
+.v3-today-txt { display: flex; flex-direction: column; gap: 4px; }
+.v3-today-txt b { font-size: 30px; font-weight: 800; line-height: 1.1; }
+.v3-today-txt small { font-size: 16px; font-weight: 600; opacity: .95; }
+.v3-play { width: 66px; height: 66px; border-radius: 50%; background: #fff; color: #c06cbf; display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0,0,0,.08); }
+.v3-play svg { width: 34px; height: 34px; }
+
+/* شبكة الأقسام */
+.v3-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+@media (max-width: 380px) { .v3-grid { gap: 10px; } }
+.v3-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 138px; padding: 12px 6px 10px;
+  border-radius: 26px; border: 0; cursor: pointer; background: var(--c, #fff); box-shadow: 0 6px 0 var(--cd, #eee); color: var(--ink); }
+.v3-card:active, .v3-row:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--cd, #eee); }
+.v3-pic { width: 70px; height: 70px; display: grid; place-items: center; font-size: 52px; line-height: 1; background: rgba(255,255,255,.75); border-radius: 50%; }
+.v3-pic img { width: 54px; height: 54px; }
+.v3-name { font-size: 17px; font-weight: 800; line-height: 1.15; text-align: center; }
+.v3-name.en, .v3-row-name.en, .v3-banner-name.en { font-family: "Baloo Bhaijaan 2", system-ui, sans-serif; letter-spacing: .3px; }
+.mstars { display: flex; gap: 2px; font-size: 14px; color: rgba(0,0,0,.14); }
+.mstars i { font-style: normal; } .mstars i.on { color: #ffb800; }
+
+.tone-rose { --c: var(--rose); --cd: var(--rose-d); } .tone-sky { --c: var(--sky); --cd: var(--sky-d); } .tone-mint { --c: var(--mint); --cd: var(--mint-d); }
+.tone-lilac { --c: var(--lilac); --cd: var(--lilac-d); } .tone-leaf { --c: var(--leaf); --cd: var(--leaf-d); } .tone-sand { --c: var(--sand); --cd: var(--sand-d); }
+.tone-peach { --c: var(--peach); --cd: var(--peach-d); } .tone-sun { --c: var(--sun); --cd: var(--sun-d); } .tone-night { --c: var(--night); --cd: var(--night-d); }
+
+/* رأس القسم */
+.v3-banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin: 6px 0 18px; border-radius: 28px; background: var(--c); box-shadow: 0 6px 0 var(--cd); }
+.v3-banner-pic { width: 78px; height: 78px; display: grid; place-items: center; font-size: 54px; background: rgba(255,255,255,.75); border-radius: 50%; }
+.v3-banner-pic img { width: 60px; height: 60px; }
+.v3-banner-name { font-size: 32px; font-weight: 800; color: var(--ink); }
+
+/* ألعاب القسم */
+.v3-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.v3-row { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 150px; padding: 14px 8px 12px;
+  border-radius: 26px; border: 3px solid var(--c); background: #fff; box-shadow: 0 6px 0 var(--cd); cursor: pointer; color: var(--ink); }
+.v3-row-pic { width: 76px; height: 76px; display: grid; place-items: center; font-size: 46px; font-weight: 800; line-height: 1; background: var(--c); border-radius: 24px; color: var(--ink); }
+.v3-row-pic img { width: 56px; height: 56px; }
+.v3-row-name { font-size: 18px; font-weight: 800; line-height: 1.2; text-align: center; }
+.v3-row.special { background: var(--c); border-color: var(--cd); }
+.v3-row.special .v3-row-pic { background: #fff; }
+.v3-row .belt-svg, .v3-row svg.belt { width: 40px; }
+.v3-list[class] { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 0 24px; border-radius: 0; }
+.v3-row-name { font-size: 17px; overflow-wrap: anywhere; }
+.v3-card .mstars i, .v3-row .mstars i { color: rgba(0,0,0,.12); } .v3-card .mstars i.on, .v3-row .mstars i.on { color: #ffb800; }
+.v3-row > svg:last-child { position: static; margin-top: -4px; }
+
+/* ===== شاشة اللعب: صور وخيارات أكبر تملأ الشاشة بدل الفراغ ===== */
+.main > .play { border: 0 !important; background: #fff !important; box-shadow: 0 6px 24px rgba(120, 80, 140, .08) !important; padding: 14px 14px 22px; }
+.game-head { padding: 8px 12px; }
+.lvl { gap: 4px; } .lvl i { width: 12px; height: 12px; } .lvl i.on { background: #ff8fb1 !important; }
+.stage { display: flex; flex-direction: column; gap: 22px; padding-top: 10px; }
+.stem { min-height: 150px; border-radius: 28px !important; }
+.stem .objs { font-size: 64px; } .stem .objs.many { font-size: 40px; }
+.opts { gap: 16px; }
+.stage .opt { min-height: 140px; border-radius: 28px; font-size: 62px; }
+.opt .objs { font-size: 56px; } .opt .objs.grp { font-size: 34px; } .opt .objs.many { font-size: 28px; }
+.opts.tiles .opt { font-size: 64px; }
+.opts.letters-row .opt, .opts.queue-opts .opt, .opts.bars .opt, .opts.phrases .opt { min-height: 72px; font-size: inherit; }
+.opts.one .opt.go { min-height: 88px; }
+@media (max-height: 700px) { .opt { min-height: 112px; } .stem { min-height: 120px; } }

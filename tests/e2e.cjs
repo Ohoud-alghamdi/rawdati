@@ -116,7 +116,7 @@ async function playOne(p, skill, game, level, wrong, shotName) {
     const tag = `${vp.width}x${vp.height}`;
     await p.goto(BASE + '?test=1');
     await p.click('[data-nav=start]');
-    await p.waitForSelector('.map .land');
+    await p.waitForSelector('.v3-grid .v3-card');
     await p.screenshot({ path: path.join(SHOTS, `${tag}-home.png`) });
     const skills = await p.evaluate(() => Object.values(window.__app.SKILLS).map((s) => ({ id: s.id, games: s.games.map((g) => g.id), noWrong: s.games.filter((g) => g.noWrong).map((g) => g.id) })));
 
@@ -213,17 +213,17 @@ async function playOne(p, skill, game, level, wrong, shotName) {
 
     // ---- عالم اللعبة: الخريطة، وطريق المستويات، والكنز، والألبوم، والخزانة ----
     await p.evaluate(() => { window.__app.go('home'); });
-    await p.waitForSelector('.map .land');
-    const lands = await p.evaluate(() => [...document.querySelectorAll('.map .land')].map((b) => b.dataset.nav));
+    await p.waitForSelector('.v3-grid .v3-card');
+    const lands = await p.evaluate(() => [...document.querySelectorAll('.v3-grid .v3-card')].map((b) => b.dataset.nav));
     ok(`${tag} world map has 9 lands`, lands.length === 9 && lands.includes('garden') && lands.includes('story'), lands.join(','));
-    ok(`${tag} map lands are big enough`, await p.evaluate(() => [...document.querySelectorAll('.land, .quest, .hud-btn')].every((b) => b.offsetWidth >= 48 && b.offsetHeight >= 48)));
+    ok(`${tag} map lands are big enough`, await p.evaluate(() => [...document.querySelectorAll('.v3-card, .v3-today, .hud-btn')].every((b) => b.offsetWidth >= 48 && b.offsetHeight >= 48)));
     for (const area of ['arabic', 'math', 'english', 'unit', 'islamic', 'safety', 'art']) {
-      await p.click(`.land[data-nav=${area}]`, { force: true });
-      await p.waitForSelector('.lpath .lnode');
-      const lp = await p.evaluate((area) => ({ n: document.querySelectorAll('.lpath .lnode[data-skill]').length, want: window.__app.AREAS[area].length, learn: !!document.querySelector('.lnode[data-nav=learnTopics]') }), area);
+      await p.click(`.v3-card[data-nav=${area}]`, { force: true });
+      await p.waitForSelector('.v3-list .v3-row');
+      const lp = await p.evaluate((area) => ({ n: document.querySelectorAll('.v3-list .v3-row[data-skill]').length, want: window.__app.AREAS[area].length, learn: !!document.querySelector('.v3-row[data-nav=learnTopics]') }), area);
       ok(`${tag} level path ${area}`, lp.n === lp.want && (area !== 'english' || lp.learn), JSON.stringify(lp));
       if (area === 'math') await p.screenshot({ path: path.join(SHOTS, `${tag}-levelpath.png`) });
-      await p.click('[data-nav=home]', { force: true }); await p.waitForSelector('.map .land');
+      await p.click('[data-nav=home]', { force: true }); await p.waitForSelector('.v3-grid .v3-card');
     }
     // نهاية الجولة هادئة: نجمة وزرّان، بلا صندوق ولا متجر
     await playOne(p, 'math_numbers', null, 1, false, null);

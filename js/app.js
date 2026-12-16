@@ -89,7 +89,7 @@ const SCREENS = {
   async area({ area }) {
     const land = LANDS.find((l) => l.id === area);
     const { main } = shell({ scene: 'land-scene bg-' + (land?.bg || 'rose') });
-    const extra = area === 'english' ? [{ label: '📖', attrs: { 'data-nav': 'learnTopics', 'aria-label': 'تعلّمي الإنجليزي' }, onclick: () => go('learnTopics') }] : [];
+    const extra = area === 'english' ? [{ label: '📖', name: 'Learn', ltr: true, attrs: { 'data-nav': 'learnTopics', 'aria-label': 'تعلّمي الإنجليزي' }, onclick: () => go('learnTopics') }] : [];
     levelPath(main, area, go, { extra });
     if (area === 'safety') main.querySelectorAll('[data-skill=safety_body]').forEach((n) => n.append(beltSVG(beltOf(engine.skillState('safety_body').level).color, 34)));
     audio.prompt(land?.say || G.pickGame);

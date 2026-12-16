@@ -14,15 +14,15 @@ export const wallet = () => Math.max(0, (P().stars || 0) - (P().spent || 0));
 
 // ---------- الأراضي ----------
 export const LANDS = [
-  { id: 'arabic', nav: 'area', home: '🏰', sign: 'أ ب ت', bg: 'rose', say: W.landArabic },
-  { id: 'math', nav: 'area', home: '🎠', sign: '١ ٢ ٣', bg: 'sky', say: W.landMath },
-  { id: 'garden', nav: 'garden', home: '🌷', sign: '📖', bg: 'mint', say: null },
-  { id: 'english', nav: 'area', home: '🎡', sign: 'ABC', bg: 'lilac', say: W.landEnglish, ltr: true },
-  { id: 'unit', nav: 'area', home: '🌳', sign: '🔍', bg: 'leaf', say: W.landUnit },
-  { id: 'islamic', nav: 'area', home: '🕌', sign: '🤲', bg: 'sand', say: W.landIslamic },
-  { id: 'safety', nav: 'area', home: '🥋', sign: '💪', bg: 'peach', say: W.landSafety },
-  { id: 'art', nav: 'area', home: '🎨', sign: '🖍️', bg: 'sun', say: W.landArt },
-  { id: 'story', nav: 'story', home: '📚', sign: '🌙', bg: 'night', say: null },
+  { id: 'arabic', name: 'الحروف', nav: 'area', home: '🏰', sign: 'أ ب ت', bg: 'rose', say: W.landArabic },
+  { id: 'math', name: 'الأرقام', nav: 'area', home: '🎠', sign: '١ ٢ ٣', bg: 'sky', say: W.landMath },
+  { id: 'garden', name: 'القرآن', nav: 'garden', home: '🌷', sign: '📖', bg: 'mint', say: null },
+  { id: 'english', name: 'English', nav: 'area', home: '🎡', sign: 'ABC', bg: 'lilac', say: W.landEnglish, ltr: true },
+  { id: 'unit', name: 'أكتشف العالم', nav: 'area', home: '🌳', sign: '🔍', bg: 'leaf', say: W.landUnit },
+  { id: 'islamic', name: 'ديني', nav: 'area', home: '🕌', sign: '🤲', bg: 'sand', say: W.landIslamic },
+  { id: 'safety', name: 'أنا قوية', nav: 'area', home: '🥋', sign: '💪', bg: 'peach', say: W.landSafety },
+  { id: 'art', name: 'أرسم', nav: 'area', home: '🎨', sign: '🖍️', bg: 'sun', say: W.landArt },
+  { id: 'story', name: 'قصة النوم', nav: 'story', home: '📚', sign: '🌙', bg: 'night', say: null },
 ];
 
 // نجوم الإتقان (٠–٣) من المستوى ١–١٠
@@ -102,36 +102,51 @@ export function hud(go, { back = true, parentBtn = false } = {}) {
   return { bar, bump: () => {} };
 }
 
-// ---------- الرئيسية: لوحة هادئة ----------
-// زر كبير لجلسة اليوم، وتحته الأقسام في شبكة ثابتة: بلا حركة دائمة ولا زخارف متحركة.
+// ---------- الرئيسية ----------
+// بطاقة كبيرة لدرس اليوم، ثم الأقسام بطاقاتٍ واضحة: صورة كبيرة واسم مكتوب (تقرؤه الأم، وتنطقه المعلمة عند اللمس).
+export const SHORT = {
+  ar_letters: 'الحروف', ar_forms: 'أشكال الحرف', ar_harakat: 'الحركات', ar_blend: 'تركيب الكلمة', ar_sounds: 'أول صوت',
+  ar_rhyme: 'القافية', ar_trace: 'أكتب بإصبعي', art_studio: 'مرسمي', en_letters: 'ABC', en_phonics: 'Phonics', en_vocab: 'Words',
+  en_phrases: 'Hello!', math_numbers: 'الأعداد', math_tens: 'العدّ بالعشرات', math_compare: 'أكثر وأقل', math_ordinal: 'الأول والثاني',
+  math_addsub: 'جمع وطرح', math_shapes: 'الأشكال', math_patterns: 'الأنماط', math_measure: 'طويل وقصير', math_classify: 'التصنيف',
+  math_directions: 'فوق وتحت', math_time: 'الأيام والفصول', isl_adhkar: 'الأذكار', isl_worship: 'الوضوء والصلاة', isl_manners: 'الآداب',
+  se_feelings: 'مشاعري', se_kind: 'اللطف', safety_body: 'جسمي ملكي', unit_body: 'جسمي وحواسي', unit_living: 'النبات والحيوان',
+  unit_world: 'الماء والطقس', unit_food: 'أكلي الصحي', unit_health: 'النظافة', unit_society: 'وطني وأسرتي',
+};
+const ENG = new Set(['en_letters', 'en_phonics', 'en_vocab', 'en_phrases']);
 export function worldMap(main, go, theme) {
-  const quest = h('button', { class: 'quest calm-quest', 'data-nav': 'session', 'aria-label': 'جلسة اليوم', onclick: () => { audio.unlock(); go('session'); } },
-    h('span', { class: 'cq-e' }, theme?.emoji || '🌤️'),
-    h('span', { class: 'quest-go' }, h('span', { class: 'quest-play no-em', html: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 9 L31 20 L14 31 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>' })));
-  const map = h('div', { class: 'map calm-grid' });
+  const quest = h('button', { class: 'v3-today', 'data-nav': 'session', 'aria-label': 'جلسة اليوم', onclick: () => { audio.unlock(); go('session'); } },
+    h('span', { class: 'v3-today-art' }, theme?.emoji || '🌤️'),
+    h('span', { class: 'v3-today-txt' }, h('b', {}, 'درس اليوم'), h('small', {}, theme?.name ? 'موضوع الأسبوع: ' + theme.name : 'رحلة قصيرة مع المعلمة')),
+    h('span', { class: 'v3-play no-em', html: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 9 L31 20 L14 31 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>' }));
+  const map = h('div', { class: 'v3-grid' });
   LANDS.forEach((l) => {
     const nav = l.nav === 'area' ? () => go('area', { area: l.id }) : () => go(l.nav);
-    map.append(h('button', { class: 'land calm-tile tone-' + l.bg, 'data-nav': l.id, 'aria-label': l.id, onclick: () => { audio.unlock(); nav(); } },
-      h('span', { class: 'ct-e' }, l.home),
-      h('span', { class: 'ct-sign' + (l.ltr ? ' en' : ''), dir: l.ltr ? 'ltr' : null }, l.sign)));
+    const st = l.nav === 'area' ? landStars(l.id) : -1;
+    map.append(h('button', { class: 'v3-card tone-' + l.bg, 'data-nav': l.id, 'aria-label': l.name, onclick: () => { audio.unlock(); nav(); } },
+      h('span', { class: 'v3-pic' }, l.home),
+      h('span', { class: 'v3-name' + (l.ltr ? ' en' : ''), dir: l.ltr ? 'ltr' : null }, l.name),
+      st >= 0 ? starRow(st) : null));
   });
   main.append(quest, map);
 }
 
-// ---------- داخل القسم: شبكة ألعاب بسيطة ----------
+// ---------- داخل القسم: ألعاب القسم بطاقاتٍ عريضة ----------
 export function levelPath(main, area, go, { extra = [] } = {}) {
   const land = LANDS.find((l) => l.id === area);
-  main.append(h('div', { class: 'land-banner calm-banner tone-' + (land?.bg || 'rose') },
-    h('span', { class: 'cb-e' }, land?.home || ''),
-    h('span', { class: 'lb-sign' + (land?.ltr ? ' en' : ''), dir: land?.ltr ? 'ltr' : null }, land?.sign || '')));
+  main.append(h('div', { class: 'v3-banner tone-' + (land?.bg || 'rose') },
+    h('span', { class: 'v3-banner-pic' }, land?.home || ''),
+    h('span', { class: 'v3-banner-name' + (land?.ltr ? ' en' : ''), dir: land?.ltr ? 'ltr' : null }, land?.name || '')));
   const ids = AREAS[area] || [];
-  const grid = h('div', { class: 'lpath calm-skills area-' + area });
-  extra.forEach((n) => grid.append(h('button', { class: 'lnode special', ...n.attrs, onclick: () => { audio.unlock(); n.onclick(); } }, h('span', { class: 'ln-e' + (n.ltr ? ' en' : '') }, n.label))));
+  const grid = h('div', { class: 'v3-list tone-' + (land?.bg || 'rose') });
+  extra.forEach((n) => grid.append(h('button', { class: 'v3-row special', ...n.attrs, onclick: () => { audio.unlock(); n.onclick(); } },
+    h('span', { class: 'v3-row-pic' + (n.ltr ? ' en' : '') }, n.label), h('span', { class: 'v3-row-name' }, n.name || ''))));
   ids.forEach((id) => {
     const st = skillState(id);
-    grid.append(h('button', { class: 'lnode', 'data-skill': id, 'aria-label': SKILLS[id].title, onclick: () => { audio.unlock(); go('play', { skill: id }); } },
-      h('span', { class: 'ln-e' }, SKILLS[id].emoji),
-      h('span', { class: 'ln-dots', 'aria-hidden': 'true' }, ...[1, 2, 3].map((k) => h('i', { class: starsOf(st.level) >= k ? 'on' : '' })))));
+    grid.append(h('button', { class: 'v3-row', 'data-skill': id, 'aria-label': SKILLS[id].title, onclick: () => { audio.unlock(); go('play', { skill: id }); } },
+      h('span', { class: 'v3-row-pic' }, SKILLS[id].emoji),
+      h('span', { class: 'v3-row-name' + (ENG.has(id) ? ' en' : ''), dir: ENG.has(id) ? 'ltr' : null }, SHORT[id] || SKILLS[id].title),
+      starRow(starsOf(st.level))));
   });
   main.append(grid);
 }
